@@ -17,10 +17,10 @@ def decode_token(token):
     """
     Decodes Supabase JWT token.
     Uses SUPABASE_JWT_SECRET if provided; otherwise falls back to unverified decode
-    ONLY when FLASK_ENV != 'production'. In production, missing JWT secret is fatal.
+    ONLY in development/testing mode (DEBUG=True or TESTING=True). In production, missing JWT secret is fatal.
     """
     jwt_secret = current_app.config.get("SUPABASE_JWT_SECRET")
-    flask_env = current_app.config.get("ENV", "development")
+    is_debug_or_test = current_app.config.get("DEBUG", False) or current_app.config.get("TESTING", False)
     algorithms = ["HS256"]
 
     try:
@@ -32,8 +32,8 @@ def decode_token(token):
                 options={"verify_aud": False}  # Supabase aud can be 'authenticated'
             )
         else:
-            # In production, unverified decode is a security risk — reject immediately
-            if flask_env == "production":
+            # In production (non-debug/non-test), unverified decode is a critical security risk — reject immediately
+            if not is_debug_or_test:
                 raise ValueError(
                     "SUPABASE_JWT_SECRET is not configured. "
                     "Token signature cannot be verified in production."
