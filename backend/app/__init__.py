@@ -1,10 +1,17 @@
+import os
 from flask import Flask
 from flask_cors import CORS
-from app.config import Config
+from app.config import Config, TestingConfig
 from app.extensions import init_supabase
 from app.utils.responses import error_response
 
-def create_app(config_class=Config):
+def create_app(config_class=None):
+    if config_class is None:
+        if os.environ.get("TESTING") in ("1", "true") or os.environ.get("FLASK_ENV") == "testing":
+            config_class = TestingConfig
+        else:
+            config_class = Config
+
     app = Flask(__name__)
     app.config.from_object(config_class)
 

@@ -21,3 +21,20 @@ class Config:
     # AI Assistant Safety Config (FR-AI-04, FR-AI-05)
     # Override EMERGENCY_HOTLINE_NUMBER in production .env if the support line changes.
     EMERGENCY_HOTLINE_NUMBER = os.environ.get("EMERGENCY_HOTLINE_NUMBER", "+63 2 8123 4567")
+
+class TestingConfig(Config):
+    """
+    Isolated configuration for unit and local integration tests.
+    Explicitly nulls out real Supabase credentials and database URLs to prevent
+    tests from connecting to, querying, or mutating the real Supabase project.
+    """
+    TESTING = True
+    DEBUG = False
+    SUPABASE_URL = ""
+    SUPABASE_ANON_KEY = ""
+    SUPABASE_SERVICE_ROLE_KEY = ""
+    DATABASE_URL = ""
+    SUPABASE_JWT_SECRET = "test-jwt-secret-key-for-unit-testing-32-chars-minimum"
+    USE_REAL_SUPABASE = False
+    MOCK_SUPABASE_CLIENT = None
+
