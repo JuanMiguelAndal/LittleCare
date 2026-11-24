@@ -182,7 +182,6 @@ def log_growth_measurement(child_id):
         "weight_kg": parsed_weight,
         "length_cm": parsed_length,
         "head_circ_cm": parsed_hc,
-        "bmi": calculated_bmi,
         "notes": notes if notes else None,
         "source": source_val,
         "recorded_by": user_id,
