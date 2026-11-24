@@ -85,7 +85,8 @@ def register_parent():
             supabase_admin.table("profiles").insert(profile_payload).execute()
 
             # 3. Insert consent record (FR-AUTH-09)
-            client_ip = request.headers.get("X-Forwarded-For", request.remote_addr)
+            forwarded_for = request.headers.get("X-Forwarded-For", "")
+            client_ip = forwarded_for.split(",")[0].strip() if forwarded_for else request.remote_addr
             supabase_admin.table("consent_records").insert({
                 "user_id": user_id,
                 "document": "privacy_policy",
@@ -207,7 +208,8 @@ def register_doctor():
             application_id = app_res.data[0]["id"] if app_res.data else None
 
             # 5. Insert consent record
-            client_ip = request.headers.get("X-Forwarded-For", request.remote_addr)
+            forwarded_for = request.headers.get("X-Forwarded-For", "")
+            client_ip = forwarded_for.split(",")[0].strip() if forwarded_for else request.remote_addr
             supabase_admin.table("consent_records").insert({
                 "user_id": user_id,
                 "document": "doctor_certification",
