@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard · LittleCare</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+    <link rel="icon" href="../assets/images/icons/favicon.svg">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="../assets/css/dashboard.css">
+  <link rel="stylesheet" href="../assets/css/responsive.css">
+</head>
+<body class="" data-root="../" data-page="dashboard">
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="topbar">
+  <a class="brand" href="dashboard.html"><img src="../assets/images/logo/logo.png" alt="">LittleCare</a>
+  <button class="menu-btn" aria-label="Menu" aria-controls="main-nav"></button>
+  <nav class="nav" id="main-nav" aria-label="Main">
+    <a href="dashboard.html" class="on" aria-current="page">Dashboard</a><a href="health-records.html#overview" class="">Health Records</a><a href="find-doctors.html" class="">Find Doctors</a><a href="consultations.html" class="">Consultations</a>
+  </nav>
+  <div class="top-actions">
+    <form class="search" action="parent/find-doctors.html" role="search" style="width:210px" data-live onsubmit="location.href='find-doctors.html?q='+encodeURIComponent(this.q.value);return false"><input name="q" placeholder="Search doctors..." aria-label="Search doctors"></form>
+    <details class="switch">
+      <summary class="userchip" aria-label="Account menu"><span class="avatar"><i data-icon="circle-user"></i></span>Account <i data-icon="chevron-down"></i></summary>
+      <div class="menu">
+        <!-- Jinja: {{ user.first_name }} {{ user.last_name }} -->
+        <a href="../auth/login.html"><i data-icon="right-from-bracket"></i> Sign out</a>
+      </div>
+    </details>
+  </div>
+</header>
+<div class="shell">
+  <aside class="sidebar" aria-label="Sidebar">
+    <a href="dashboard.html" class="on" aria-current="page">Dashboard</a><a href="health-records.html#overview" class="">Health Records</a><a href="find-doctors.html" class="">Find Doctors</a><a href="consultations.html" class="">Consultations</a>
+    <a href="ai-assistant.html" class="">AI Assistant</a>
+    <img class="mascot" src="../assets/images/illustrations/bear.png" alt="">
+  </aside>
+  <main class="main" id="main">
+<div class="page-head">
+  <div><!-- Jinja: Hello, {{ user.first_name }}! --><h1>Hello!</h1><p>Here’s your baby’s health overview and upcoming care reminders.</p></div>
+  <div class="head-actions"><a class="btn pink" href="ai-assistant.html"><i data-icon="robot"></i> Ask AI Assistant</a><a class="btn primary" href="book-consultation.html"><i data-icon="calendar-check"></i> Book Consultation</a></div>
+</div>
+
+<!-- Jinja: {% if babies %} show the baby card here, otherwise the welcome card below {% endif %} -->
+<div class="card baby" style="justify-content:center;text-align:center;flex-direction:column;padding:36px 22px">
+  <img src="../assets/images/illustrations/bear.png" alt="" style="width:120px">
+  <h2 style="display:block;margin:6px 0 0;font-size:24px">Welcome to LittleCare</h2>
+  <p class="muted" style="max-width:480px">You haven’t added a baby profile yet. Add one to start tracking growth, vaccines and consultations.</p>
+  <a class="btn primary" href="baby-profile.html"><i data-icon="plus"></i> Add Baby Profile</a>
+</div>
+<div class="grid g4 mt">
+  <div class="card stat"><div class="ico i-blue"><i data-icon="weight-scale"></i></div><div><div class="lbl">Latest Weight</div><div class="val">—</div><div class="sub">No data yet</div></div></div>
+  <div class="card stat"><div class="ico i-purple"><i data-icon="ruler-vertical"></i></div><div><div class="lbl">Latest Length</div><div class="val">—</div><div class="sub">No data yet</div></div></div>
+  <div class="card stat"><div class="ico i-green"><i data-icon="syringe"></i></div><div><div class="lbl">Immunizations</div><div class="val">—</div><div class="sub">No data yet</div></div></div>
+  <div class="card stat"><div class="ico i-amber"><i data-icon="calendar-check"></i></div><div><div class="lbl">Consultations</div><div class="val">—</div><div class="sub">No data yet</div></div></div>
+</div>
+<div class="grid g3 mt">
+  <a class="card feature" href="ai-assistant.html"><div class="ico i-green"><i data-icon="robot"></i></div><div><b>AI Health Assistant</b><span>Get instant answers to everyday baby care questions.</span></div><i data-icon="arrow-right" class="arrow"></i></a>
+  <a class="card feature" href="ai-assistant.html"><div class="ico i-amber"><i data-icon="lightbulb"></i></div><div><b>Smart Recommendations</b><span>Personalised tips for your baby’s growth.</span></div><i data-icon="arrow-right" class="arrow"></i></a>
+  <a class="card feature" href="../pages/services.html"><div class="ico i-purple"><i data-icon="book-open"></i></div><div><b>Health Library</b><span>Explore trusted articles and guides on baby health.</span></div><i data-icon="arrow-right" class="arrow"></i></a>
+</div>
+<div class="grid mt" style="grid-template-columns:1.4fr 1fr">
+  <div class="card" style="display:flex;flex-direction:column;min-height:300px">
+    <div class="card-head"><h2>Vaccines Due or Scheduled</h2><a class="link green" href="health-records.html#immunizations">Vaccine Hub <i data-icon="arrow-right"></i></a></div>
+    <div class="empty" style="flex:1;display:grid;place-content:center;justify-items:center"><div class="ico i-green"><i data-icon="syringe"></i></div>No vaccines recorded yet. Add a baby profile, then log vaccine doses here.</div>
+    <a class="btn green block" href="health-records.html#immunizations" style="margin-top:auto;padding:14px">Log Vaccine Dose</a>
+  </div>
+  <div class="card"><div class="card-head"><h2>Quick Actions</h2></div>
+    <a class="quick" href="health-records.html#growth"><span class="ico i-green"><i data-icon="chart-line"></i></span>Log Growth Measurements</a>
+    <a class="quick" href="health-records.html#checkups"><span class="ico i-red"><i data-icon="heart-pulse"></i></span>Record Pediatric Checkup</a>
+    <a class="quick" href="ai-assistant.html"><span class="ico i-blue"><i data-icon="robot"></i></span>Ask AI Health Question</a>
+  </div>
+</div>
+<div class="card mt"><div class="card-head"><h2>Upcoming Consultations</h2><a class="link" href="consultations.html">View all <i data-icon="arrow-right"></i></a></div>
+<div class="empty" ><div class="ico i-blue"><i data-icon="calendar-check"></i></div>No upcoming consultations.<p style="margin-top:14px"><a class="btn primary sm" href="book-consultation.html">Book Consultation</a></p></div></div>
+<div class="card mt"><div class="card-head"><h2>Notifications</h2></div>
+<div class="empty" ><div class="ico i-amber"><i data-icon="bell"></i></div>You're all caught up. Reminders will appear here.</div></div>
+</main>
+</div>
+
+  <script src="../assets/js/icons.js"></script>
+  <script src="../assets/js/main.js"></script>
+  <script src="../assets/js/dashboard.js"></script>
+</body>
+</html>

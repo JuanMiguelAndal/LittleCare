@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Consultations · LittleCare</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+    <link rel="icon" href="../assets/images/icons/favicon.svg">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="../assets/css/dashboard.css">
+  <link rel="stylesheet" href="../assets/css/responsive.css">
+</head>
+<body class="" data-root="../" data-page="consultations">
+<a class="skip-link" href="#main">Skip to main content</a>
+  
+    
+  
+  
+<header class="topbar">
+  <a class="brand" href="dashboard.html"><img src="../assets/images/logo/logo.png" alt="">LittleCare</a>
+  <span class="role-tag role-doctor">Doctor</span>
+  <button class="menu-btn" aria-label="Menu">☰</button>
+  <nav class="nav" aria-label="Main">
+    <a href="dashboard.html" class="">Dashboard</a><a href="appointments.html" class="">Appointments</a><a href="patients.html" class="">Patients</a><a href="consultations.html" class="on">Consultations</a><a href="schedule.html" class="">Schedule</a>
+  </nav>
+  <div class="top-actions">
+    
+    <details class="switch">
+      <summary class="userchip"><span class="avatar" aria-hidden="true"><i data-icon="circle-user"></i></span>Account <i data-icon="chevron-down"></i></summary>
+      <div class="menu">
+        <a href="../auth/login.html">Sign out</a>
+      </div>
+    </details>
+  </div>
+</header>
+<div class="shell">
+  <aside class="sidebar" aria-label="Sidebar">
+    <a href="dashboard.html" class="">Dashboard</a><a href="appointments.html" class="">Appointments</a><a href="patients.html" class="">Patients</a><a href="consultations.html" class="on">Consultations</a><a href="schedule.html" class="">Schedule</a>
+    
+    <img class="mascot" src="../assets/images/illustrations/bear.png" alt="">
+  </aside>
+  <main class="main" id="main">
+<div class="page-head"><div><h1>Consultations</h1><p>Review, join and follow up on consultations with parents.</p></div></div>
+<div class="chips" role="group" aria-label="Filter consultations">
+  <a class="chip on" href="#" aria-current="true">All</a><a class="chip" href="#">Upcoming</a><a class="chip" href="#">Pending</a><a class="chip" href="#">Completed</a>
+</div>
+<div class="grid" style="grid-template-columns:1.8fr 1fr">
+  <div class="card" style="padding:6px 18px">
+    <!-- Jinja loop: one .row-item per consultation (icon, type • reason, patient • date • time, status pill, action: Review / View notes / Join call) -->
+    <div class="empty"><div class="ico i-blue"><i data-icon="comments"></i></div>No consultations yet.</div>
+  </div>
+  <form class="card" method="post" action="#" style="display:flex;flex-direction:column">
+    <h2>Consultation Notes</h2>
+    <div class="field"><label for="patient">Patient</label><div class="in" id="patient" style="background:var(--input-soft)"><!-- Jinja: {{ consultation.patient_name }} --><span class="muted">Select a consultation</span></div></div>
+    <div class="field"><label for="dx">Diagnosis</label><textarea id="dx" class="in" name="diagnosis" placeholder="Enter diagnosis" required maxlength="2000"></textarea></div>
+    <div class="field"><label for="rc">Recommendations</label><textarea id="rc" class="in" name="recommendations" placeholder="Enter recommendations" required maxlength="2000"></textarea></div>
+    <button class="btn primary block" style="margin-top:auto;padding:14px">Save Notes</button>
+    <button class="btn green block" style="margin-top:10px" formaction="#">Mark completed</button>
+  </form>
+</div>
+</main>
+</div>
+
+  
+  <script src="../assets/js/icons.js"></script>
+  <script src="../assets/js/main.js"></script>
+  <script src="../assets/js/dashboard.js"></script>
+</body>
+</html>
