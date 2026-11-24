@@ -255,7 +255,10 @@ def get_current_user_profile():
     # Update last_active_at asynchronously / non-blocking
     if supabase_admin:
         try:
-            supabase_admin.table("profiles").update({"last_active_at": now_utc}).eq("id", user_id).execute()
+            supabase_admin.table("profiles").update(
+                {"last_active_at": now_utc},
+                returning="minimal"
+            ).eq("id", user_id).execute()
         except Exception as e:
             logger.warning(f"Failed to update last_active_at for {user_id}: {e}")
 
