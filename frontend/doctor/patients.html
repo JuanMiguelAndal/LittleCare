@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Patients · LittleCare</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+    <link rel="icon" href="../assets/images/icons/favicon.svg">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="../assets/css/dashboard.css">
+  <link rel="stylesheet" href="../assets/css/responsive.css">
+</head>
+<body class="" data-root="../" data-page="patients">
+<a class="skip-link" href="#main">Skip to main content</a>
+  
+    
+  
+  
+<header class="topbar">
+  <a class="brand" href="dashboard.html"><img src="../assets/images/logo/logo.png" alt="">LittleCare</a>
+  <span class="role-tag role-doctor">Doctor</span>
+  <button class="menu-btn" aria-label="Menu">☰</button>
+  <nav class="nav" aria-label="Main">
+    <a href="dashboard.html" class="">Dashboard</a><a href="appointments.html" class="">Appointments</a><a href="patients.html" class="on">Patients</a><a href="consultations.html" class="">Consultations</a><a href="schedule.html" class="">Schedule</a>
+  </nav>
+  <div class="top-actions">
+    
+    <details class="switch">
+      <summary class="userchip"><span class="avatar" aria-hidden="true"><i data-icon="circle-user"></i></span>Account <i data-icon="chevron-down"></i></summary>
+      <div class="menu">
+        <a href="../auth/login.html">Sign out</a>
+      </div>
+    </details>
+  </div>
+</header>
+<div class="shell">
+  <aside class="sidebar" aria-label="Sidebar">
+    <a href="dashboard.html" class="">Dashboard</a><a href="appointments.html" class="">Appointments</a><a href="patients.html" class="on">Patients</a><a href="consultations.html" class="">Consultations</a><a href="schedule.html" class="">Schedule</a>
+    
+    <img class="mascot" src="../assets/images/illustrations/bear.png" alt="">
+  </aside>
+  <main class="main" id="main">
+<div class="page-head"><div><h1>Patients</h1><p>Your registered baby patients and their records.</p></div></div>
+<form class="filter-bar" method="get" role="search">
+  <label class="search" style="margin:0"><span class="sr-only">Search patients</span><input name="q" value="" placeholder="Search patient name..." aria-label="Search patients"></label>
+  <select class="select" name="age" onchange="this.form.submit()" style="min-width:160px" aria-label="Age"><option value="">All Ages</option><option value="0-6">0–6 months</option><option value="7-12">7–12 months</option><option value="13+">13+ months</option></select>
+</form>
+<!-- Jinja loop: one .card per patient (avatar initial, name, sex • age, status pill, Last visit / Next visit, View Record + Consult) -->
+<div class="grid g3">
+  <div class="card" style="grid-column:1/-1"><div class="empty"><div class="ico i-purple"><i data-icon="baby"></i></div>No patients yet. Babies appear here once a parent books a consultation with you.</div></div>
+</div>
+</main>
+</div>
+
+  
+  <script src="../assets/js/icons.js"></script>
+  <script src="../assets/js/main.js"></script>
+  <script src="../assets/js/dashboard.js"></script>
+</body>
+</html>
