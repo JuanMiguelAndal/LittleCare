@@ -192,13 +192,25 @@ def log_growth_measurement(child_id):
         try:
             res = supabase_admin.table("growth_measurements").insert(payload).execute()
             new_item = res.data[0] if res.data else payload
+
+            new_item["bmi"] = calculated_bmi
+
+
             if role == "doctor":
                 log_audit_event(action="growth.create", entity_type="growth_measurements", child_id=child_id)
             return success_response(data=new_item, status_code=201)
         except Exception as e:
             return error_response(code="INTERNAL_ERROR", message="Failed to save growth measurement", details={"error": str(e)}, status_code=500)
 
-    return success_response(data={"id": str(uuid.uuid4()), **payload, "dry_run": True}, status_code=201)
+    return success_response(
+    data={
+        "id": str(uuid.uuid4()),
+        **payload,
+        "bmi": calculated_bmi,
+        "dry_run": True
+    },
+    status_code=201
+)
 
 @growth_bp.route("/growth/<measurement_id>", methods=["PATCH"])
 @require_auth
