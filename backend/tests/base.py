@@ -405,6 +405,27 @@ class MockTableQuery:
 def get_default_test_database():
     """Returns a fresh dictionary of pre-seeded test tables for LittleCare."""
     return {
+        "doctor_verification_applications": [
+            {
+                "id": VALID_APPLICATION_ID,
+                "doctor_id": VALID_UNVERIFIED_DOCTOR_ID,
+                "status": "pending",
+                "prc_license_number": "PRC-654321",
+                "documents": ["license.pdf", "ptr.pdf"],
+                "submitted_at": "2026-01-01T00:00:00Z"
+            }
+        ],
+
+        "doctor_verification_documents": [
+            {
+                "id": "13131313-1313-4313-8313-131313131313",
+                "application_id": VALID_APPLICATION_ID,
+                "doc_type": "prc_id",
+                "storage_path": f"{VALID_UNVERIFIED_DOCTOR_ID}/verification/test-prc-id.pdf",
+                "uploaded_at": "2026-01-01T00:00:00Z"
+            }
+        ],
+
         "profiles": [
             {
                 "id": VALID_PARENT_ID,
@@ -583,16 +604,16 @@ def get_default_test_database():
                 "created_at": "2026-01-01T00:00:00Z"
             }
         ],
-        "doctor_verification_applications": [
+        "doctor_verification_documents": [
             {
-                "id": VALID_APPLICATION_ID,
-                "doctor_id": VALID_UNVERIFIED_DOCTOR_ID,
-                "status": "pending",
-                "prc_license_number": "PRC-654321",
-                "documents": ["license.pdf", "ptr.pdf"],
-                "submitted_at": "2026-01-01T00:00:00Z"
+                "id": "13131313-1313-4313-8313-131313131313",
+                "application_id": VALID_APPLICATION_ID,
+                "doc_type": "prc_id",
+                "storage_path": f"{VALID_UNVERIFIED_DOCTOR_ID}/verification/test-prc-id.pdf",
+                "uploaded_at": "2026-01-01T00:00:00Z"
             }
         ],
+
         "vaccines": [
             {"id": 1, "code": "BCG", "name": "Bacillus Calmette–Guérin", "description": "Tuberculosis vaccine"},
             {"id": 2, "code": "HEPB", "name": "Hepatitis B", "description": "Hepatitis B pediatric vaccine"},

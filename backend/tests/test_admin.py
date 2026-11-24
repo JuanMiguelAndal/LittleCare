@@ -23,31 +23,67 @@ class AdminTestCase(BaseTestCase):
         self.assertIn("pending_verifications", data)
         self.assertIn("consultations_trend", data)
         self.assertIn("recent_activity", data)
-
     def test_doctor_verification_workflow(self):
-        admin_token = self.generate_token(self.admin_id, "admin@littlecare.ph", role="admin")
+        admin_token = self.generate_token(
+            self.admin_id,
+            "admin@littlecare.ph",
+            role="admin"
+        )
         headers = {"Authorization": f"Bearer {admin_token}"}
 
         # Queue list
-        res = self.client.get("/api/v1/admin/verifications?status=pending", headers=headers)
+        res = self.client.get(
+            "/api/v1/admin/verifications?status=pending",
+            headers=headers
+        )
         self.assertEqual(res.status_code, 200)
-        data = res.get_json()["data"]
-        self.assertGreater(len(data), 0)
+        self.assertGreater(len(res.get_json()["data"]), 0)
 
         # Approve
-        res_appr = self.client.post(f"/api/v1/admin/verifications/{VALID_APPLICATION_ID}/approve", headers=headers)
+        res_appr = self.client.post(
+            f"/api/v1/admin/verifications/{VALID_APPLICATION_ID}/approve",
+            headers=headers,
+            json={"confirm_credentials_reviewed": True}
+        )
         self.assertEqual(res_appr.status_code, 200)
-        self.assertEqual(res_appr.get_json()["data"]["status"], "approved")
+        self.assertEqual(res_appr.get_json()["data"]["status"], "approved")    
+
+
+    def test_doctor_verification_rejection_workflow(self):
+
+        print("REJECTION TEST IS RUNNING")
+        print("MOCK APPLICATIONS:", self.mock_db.tables.get("doctor_verification_applications"))
+        admin_token = self.generate_token(
+            self.admin_id,
+            "admin@littlecare.ph",
+            role="admin"
+        )
+        headers = {"Authorization": f"Bearer {admin_token}"}
 
         # Reject without reason -> 400
-        res_rej_fail = self.client.post(f"/api/v1/admin/verifications/{VALID_APPLICATION_ID}/reject", headers=headers, json={})
+        res_rej_fail = self.client.post(
+            f"/api/v1/admin/verifications/{VALID_APPLICATION_ID}/reject",
+            headers=headers,
+            json={}
+        )
         self.assertEqual(res_rej_fail.status_code, 400)
-        self.assertEqual(res_rej_fail.get_json()["error"]["code"], "VALIDATION_ERROR")
+        self.assertEqual(
+            res_rej_fail.get_json()["error"]["code"],
+            "VALIDATION_ERROR"
+        )
 
+        print("EXPECTED APPLICATION ID:", VALID_APPLICATION_ID)
+        print("MOCK APPLICATIONS:", self.mock_db.tables.get("doctor_verification_applications"))
         # Reject with reason -> 200
-        res_rej = self.client.post(f"/api/v1/admin/verifications/{VALID_APPLICATION_ID}/reject", headers=headers, json={
-            "reason": "PRC license verification document is expired or illegible"
-        })
+        res_rej = self.client.post(
+            f"/api/v1/admin/verifications/{VALID_APPLICATION_ID}/reject",
+            headers=headers,
+            json={
+                "reason": "PRC license verification document is expired or illegible"
+            }
+        )
+        print("REJECTION STATUS:", res_rej.status_code)
+        print("REJECTION RESPONSE:", res_rej.get_json())
         self.assertEqual(res_rej.status_code, 200)
         self.assertEqual(res_rej.get_json()["data"]["status"], "rejected")
 
