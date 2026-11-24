@@ -31,7 +31,7 @@ def list_doctors_parent():
         try:
             offset = (page - 1) * page_size
             query = supabase_admin.table("doctor_profiles") \
-                .select("user_id, specialty_id, prc_license_no, clinic_phone, primary_affiliation, years_experience, consultation_modes, bio, slot_minutes, profiles!inner(first_name, last_name, avatar_path), specialties(id, name)", count="exact") \
+                .select("user_id, specialty_id, primary_affiliation, years_experience, consultation_modes, bio, specialties(id, name)", count="exact") \
                 .eq("verification", "approved") \
                 .eq("availability_status", "active") \
                 .eq("is_publicly_listed", True)
@@ -42,9 +42,30 @@ def list_doctors_parent():
             query = query.range(offset, offset + page_size - 1)
             res = query.execute()
 
+            user_ids = [
+                item.get("user_id")
+                for item in res.data
+                if item.get("user_id")
+            ]
+
+            profiles_by_id = {}
+
+            if user_ids:
+                profile_res = (
+                    supabase_admin.table("profiles")
+                    .select("id, first_name, last_name, avatar_path")
+                    .in_("id", user_ids)
+                    .execute()
+                )
+
+                profiles_by_id = {
+                    str(profile["id"]): profile
+                    for profile in profile_res.data
+                }
+
             doctors = []
             for item in res.data:
-                profile = item.get("profiles") or {}
+                profile = profiles_by_id.get(str(item.get("user_id"))) or {}
                 specialty = item.get("specialties") or {}
                 name = f"Dr. {profile.get('first_name', '')} {profile.get('last_name', '')}".strip()
                 modes = item.get("consultation_modes") or ["in_clinic", "video"]
@@ -116,7 +137,10 @@ def get_doctor_profile(doctor_id):
     if supabase_admin:
         try:
             res = supabase_admin.table("doctor_profiles") \
-                .select("*, profiles!inner(first_name, last_name, avatar_path), specialties(id, name)") \
+                .select(
+                    "user_id, specialty_id, primary_affiliation, years_experience, "
+                    "consultation_modes, bio, specialties(id, name)"
+                )\
                 .eq("user_id", doctor_id) \
                 .eq("verification", "approved") \
                 .execute()
@@ -125,7 +149,16 @@ def get_doctor_profile(doctor_id):
                 return error_response(code="NOT_FOUND", message="Doctor not found or not approved", status_code=404)
 
             item = res.data[0]
-            profile = item.get("profiles") or {}
+
+            profile_res = (
+                supabase_admin.table("profiles")
+                .select("id, first_name, last_name, avatar_path")
+                .eq("id", doctor_id)
+                .limit(1)
+                .execute()
+            )
+
+            profile = profile_res.data[0] if profile_res.data else {}
             specialty = item.get("specialties") or {}
 
             return success_response(data={
