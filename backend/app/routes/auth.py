@@ -309,6 +309,7 @@ def update_current_user_profile():
     else:
         return success_response(data={"id": user_id, **updates, "dry_run": True})
 
+
 @auth_bp.route("/auth/doctor-documents/upload-url", methods=["POST"])
 @require_auth
 def get_doctor_document_upload_url():
@@ -316,54 +317,244 @@ def get_doctor_document_upload_url():
     Generates a signed upload URL for doctor verification documents.
     """
     data = request.get_json() or {}
+    doctor_id = g.current_user["id"]
     application_id = data.get("application_id")
     doc_type = data.get("doc_type", "prc_id")
     mime_type = data.get("mime_type", "application/pdf")
 
+    allowed_doc_types = {
+        "prc_id",
+        "prc_certificate",
+        "medical_degree",
+        "other"
+    }
+
+    allowed_mime_types = {
+        "application/pdf",
+        "image/jpeg",
+        "image/png"
+    }
+
     if not application_id:
-        return error_response(code="VALIDATION_ERROR", message="application_id is required", status_code=400)
+        return error_response(
+            code="VALIDATION_ERROR",
+            message="application_id is required",
+            status_code=400
+        )
 
-    storage_path = f"doctors/{g.current_user['id']}/verification/{uuid.uuid4()}_{doc_type}"
+    if doc_type not in allowed_doc_types:
+        return error_response(
+            code="VALIDATION_ERROR",
+            message="Invalid document type",
+            status_code=400
+        )
 
-    # Supabase signed upload URL generation
-    signed_url = None
-    if supabase_admin:
-        try:
-            res = supabase_admin.storage.from_("doctor-verification").create_signed_upload_url(storage_path)
-            signed_url = res.get("signed_url") or res.get("url")
-        except Exception as e:
-            logger.warning(f"Storage error creating signed upload URL: {e}")
-            signed_url = f"/api/v1/storage/mock-upload/{storage_path}"
+    if mime_type not in allowed_mime_types:
+        return error_response(
+            code="VALIDATION_ERROR",
+            message="Unsupported file type",
+            status_code=400
+        )
 
-    return success_response(data={
-        "upload_url": signed_url or f"/mock-upload/{storage_path}",
-        "storage_path": storage_path,
-        "doc_type": doc_type
-    })
+    if not supabase_admin:
+        return error_response(
+            code="SERVICE_UNAVAILABLE",
+            message="Document storage is unavailable",
+            status_code=503
+        )
+
+    try:
+        # Verify that this application belongs to the logged-in doctor.
+        app_res = (
+            supabase_admin.table("doctor_verification_applications")
+            .select("id, doctor_id, status")
+            .eq("id", application_id)
+            .eq("doctor_id", doctor_id)
+            .execute()
+        )
+
+        if not app_res.data:
+            return error_response(
+                code="NOT_FOUND",
+                message="Verification application not found",
+                status_code=404
+            )
+
+        if app_res.data[0]["status"] != "pending":
+            return error_response(
+                code="VALIDATION_ERROR",
+                message="Documents can only be uploaded to pending applications",
+                status_code=400
+            )
+
+        # Match the folder structure required by Storage policies.
+        storage_path = (
+            f"{doctor_id}/verification/"
+            f"{uuid.uuid4()}_{doc_type}"
+        )
+
+        res = (
+            supabase_admin.storage
+            .from_("doctor-verification-documents")
+            .create_signed_upload_url(storage_path)
+        )
+
+        signed_url = res.signed_url
+        token = res.token
+
+        if not signed_url:
+            raise Exception("Supabase did not return a signed upload URL")
+
+        return success_response(data={
+            "upload_url": signed_url,
+            "token": token,
+            "storage_path": storage_path,
+            "doc_type": doc_type,
+            "mime_type": mime_type
+        })
+
+    except Exception as e:
+        logger.error(f"Error generating doctor document upload URL: {e}")
+        return error_response(
+            code="INTERNAL_ERROR",
+            message="Failed to generate document upload URL",
+            status_code=500
+        )
+
+
 
 @auth_bp.route("/auth/doctor-documents", methods=["POST"])
 @require_auth
 def register_doctor_document():
     """
-    Registers an uploaded verification document against the application.
+    Registers an uploaded verification document against the doctor's application.
     """
     data = request.get_json() or {}
+    doctor_id = g.current_user["id"]
+
     application_id = data.get("application_id")
     doc_type = data.get("doc_type")
     storage_path = data.get("storage_path")
 
     if not application_id or not doc_type or not storage_path:
-        return error_response(code="VALIDATION_ERROR", message="application_id, doc_type, and storage_path are required", status_code=400)
+        return error_response(
+            code="VALIDATION_ERROR",
+            message="application_id, doc_type, and storage_path are required",
+            status_code=400
+        )
 
-    if supabase_admin:
-        try:
-            res = supabase_admin.table("doctor_verification_documents").insert({
+    allowed_doc_types = {
+        "prc_id",
+        "prc_certificate",
+        "medical_degree",
+        "other"
+    }
+
+    if doc_type not in allowed_doc_types:
+        return error_response(
+            code="VALIDATION_ERROR",
+            message="Invalid document type",
+            status_code=400
+        )
+
+    folder = f"{doctor_id}/verification/"
+
+    if not storage_path.startswith(folder):
+        return error_response(
+            code="FORBIDDEN",
+            message="You cannot register another doctor's document",
+            status_code=403
+        )
+
+    if not supabase_admin:
+        return error_response(
+            code="SERVICE_UNAVAILABLE",
+            message="Document storage is unavailable",
+            status_code=503
+        )
+
+    try:
+        # Check that the application belongs to this doctor.
+        app_res = (
+            supabase_admin.table("doctor_verification_applications")
+            .select("id, doctor_id, status")
+            .eq("id", application_id)
+            .eq("doctor_id", doctor_id)
+            .execute()
+        )
+
+        if not app_res.data:
+            return error_response(
+                code="NOT_FOUND",
+                message="Verification application not found",
+                status_code=404
+            )
+
+        if app_res.data[0]["status"] != "pending":
+            return error_response(
+                code="VALIDATION_ERROR",
+                message="Documents can only be registered to pending applications",
+                status_code=400
+            )
+
+        # Check that the uploaded file exists in the private bucket.
+        filename = storage_path[len(folder):]
+
+        if not filename or "/" in filename:
+            return error_response(
+                code="VALIDATION_ERROR",
+                message="Invalid storage path",
+                status_code=400
+            )
+
+        files = (
+            supabase_admin.storage
+            .from_("doctor-verification-documents")
+            .list(f"{doctor_id}/verification")
+        )
+
+        if not any(item.get("name") == filename for item in (files or [])):
+            return error_response(
+                code="VALIDATION_ERROR",
+                message="Uploaded document was not found in storage",
+                status_code=400
+            )
+
+        # Prevent duplicate registration.
+        existing = (
+            supabase_admin.table("doctor_verification_documents")
+            .select("id")
+            .eq("application_id", application_id)
+            .eq("storage_path", storage_path)
+            .execute()
+        )
+
+        if existing.data:
+            return error_response(
+                code="CONFLICT",
+                message="Document is already registered",
+                status_code=409
+            )
+
+        res = (
+            supabase_admin.table("doctor_verification_documents")
+            .insert({
                 "application_id": application_id,
                 "doc_type": doc_type,
                 "storage_path": storage_path
-            }).execute()
-            return success_response(data=res.data[0] if res.data else {}, status_code=201)
-        except Exception as e:
-            return error_response(code="INTERNAL_ERROR", message="Failed to register document", details={"error": str(e)}, status_code=500)
-    else:
-        return success_response(data={"id": str(uuid.uuid4()), "application_id": application_id, "doc_type": doc_type, "storage_path": storage_path}, status_code=201)
+            })
+            .execute()
+        )
+
+        return success_response(
+            data=res.data[0] if res.data else {},
+            status_code=201
+        )
+
+    except Exception as e:
+        logger.error(f"Error registering doctor document: {e}")
+        return error_response(
+            code="INTERNAL_ERROR",
+            message="Failed to register document",
+            status_code=500
+        )
