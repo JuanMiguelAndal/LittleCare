@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Baby Profile · LittleCare</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+    <link rel="icon" href="../assets/images/icons/favicon.svg">
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="../assets/css/dashboard.css">
+  <link rel="stylesheet" href="../assets/css/responsive.css">
+</head>
+<body class="" data-root="../" data-page="baby-profile">
+<a class="skip-link" href="#main">Skip to main content</a>
+<header class="topbar">
+  <a class="brand" href="dashboard.html"><img src="../assets/images/logo/logo.png" alt="">LittleCare</a>
+  <button class="menu-btn" aria-label="Menu" aria-controls="main-nav"></button>
+  <nav class="nav" id="main-nav" aria-label="Main">
+    <a href="dashboard.html" class="on" aria-current="page">Dashboard</a><a href="health-records.html#overview" class="">Health Records</a><a href="find-doctors.html" class="">Find Doctors</a><a href="consultations.html" class="">Consultations</a>
+  </nav>
+  <div class="top-actions">
+    
+    <details class="switch">
+      <summary class="userchip" aria-label="Account menu"><span class="avatar"><i data-icon="circle-user"></i></span>Account <i data-icon="chevron-down"></i></summary>
+      <div class="menu">
+        <!-- Jinja: {{ user.first_name }} {{ user.last_name }} -->
+        <a href="../auth/login.html"><i data-icon="right-from-bracket"></i> Sign out</a>
+      </div>
+    </details>
+  </div>
+</header>
+<div class="shell">
+  <aside class="sidebar" aria-label="Sidebar">
+    <a href="dashboard.html" class="on" aria-current="page">Dashboard</a><a href="health-records.html#overview" class="">Health Records</a><a href="find-doctors.html" class="">Find Doctors</a><a href="consultations.html" class="">Consultations</a>
+    <a href="ai-assistant.html" class="">AI Assistant</a>
+    <img class="mascot" src="../assets/images/illustrations/bear.png" alt="">
+  </aside>
+  <main class="main" id="main">
+<div class="page-head"><div><h1>Baby profile</h1><p>You can add more than one baby and switch between them anytime.</p></div></div>
+<form class="card form-card" method="post" enctype="multipart/form-data" action="#">
+  <div class="field"><label for="n">Baby’s name</label><input id="n" class="in" name="name" required maxlength="80" autocomplete="off"></div>
+  <div class="field"><label for="s">Sex</label><select id="s" class="in" name="sex" required><option value="" disabled selected>Select sex</option><option>Male</option><option>Female</option></select></div>
+  <div class="field"><label for="b">Birth date</label><input id="b" class="in" type="date" name="birth_date" required></div>
+  <div class="field"><label for="bw">Birth weight in kg (optional)</label><input id="bw" class="in" type="number" inputmode="decimal" step="0.01" min="0.3" max="8" name="birth_weight_kg"></div>
+  <div class="field"><label for="p">Photo (optional)</label><input id="p" class="in" type="file" name="photo" accept=".png,.jpg,.jpeg,.webp"></div>
+  <button class="btn primary">Save profile</button>
+</form>
+</main>
+</div>
+
+  <script src="../assets/js/icons.js"></script>
+  <script src="../assets/js/main.js"></script>
+  <script src="../assets/js/dashboard.js"></script>
+</body>
+</html>
