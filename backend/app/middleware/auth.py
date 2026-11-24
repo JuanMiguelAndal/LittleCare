@@ -133,7 +133,7 @@ def require_auth(f):
         if supabase_admin:
             try:
                 res = supabase_admin.table("profiles").select(
-                    "id, first_name, last_name, avatar_path, role"
+                    "id, first_name, last_name, mobile, email, avatar_path, role, status"
                 ).eq("id", user_id).execute()
                 if res.data and len(res.data) > 0:
                     profile_data = res.data[0]
