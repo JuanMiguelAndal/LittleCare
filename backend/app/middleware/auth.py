@@ -1,3 +1,5 @@
+import os
+from functools import lru_cache
 import jwt
 from functools import wraps
 from flask import request, g, current_app
@@ -13,42 +15,84 @@ def get_bearer_token():
         return auth_header.split(" ", 1)[1].strip()
     return None
 
+@lru_cache(maxsize=4)
+def get_jwks_client(jwks_url):
+    return jwt.PyJWKClient(jwks_url)
+
 def decode_token(token):
     """
-    Decodes Supabase JWT token.
-    Uses SUPABASE_JWT_SECRET if provided; otherwise falls back to unverified decode
-    ONLY in development/testing mode (DEBUG=True or TESTING=True). In production, missing JWT secret is fatal.
+    Securely verifies Supabase JWTs.
+
+    Supports:
+    - ES256 using Supabase's public JWKS endpoint.
+    - HS256 using the configured JWT secret.
+    - Unverified HS256 fallback only in development/testing.
     """
     jwt_secret = current_app.config.get("SUPABASE_JWT_SECRET")
-    is_debug_or_test = current_app.config.get("DEBUG", False) or current_app.config.get("TESTING", False)
-    algorithms = ["HS256"]
+    is_debug_or_test = (
+        current_app.config.get("DEBUG", False)
+        or current_app.config.get("TESTING", False)
+    )
 
     try:
-        if jwt_secret:
+        header = jwt.get_unverified_header(token)
+        algorithm = header.get("alg")
+
+        if algorithm == "ES256":
+            supabase_url = (
+                current_app.config.get("SUPABASE_URL")
+                or os.getenv("SUPABASE_URL")
+            )
+
+            if not supabase_url:
+                raise ValueError("SUPABASE_URL is not configured.")
+
+            jwks_url = (
+                f"{supabase_url.rstrip('/')}"
+                "/auth/v1/.well-known/jwks.json"
+            )
+
+            signing_key = (
+                get_jwks_client(jwks_url)
+                .get_signing_key_from_jwt(token)
+                .key
+            )
+
             payload = jwt.decode(
                 token,
-                jwt_secret,
-                algorithms=algorithms,
-                options={"verify_aud": False}  # Supabase aud can be 'authenticated'
+                signing_key,
+                algorithms=["ES256"],
+                options={"verify_aud": False}
             )
-        else:
-            # In production (non-debug/non-test), unverified decode is a critical security risk — reject immediately
-            if not is_debug_or_test:
-                raise ValueError(
-                    "SUPABASE_JWT_SECRET is not configured. "
-                    "Token signature cannot be verified in production."
+
+        elif algorithm == "HS256":
+            if jwt_secret:
+                payload = jwt.decode(
+                    token,
+                    jwt_secret,
+                    algorithms=["HS256"],
+                    options={"verify_aud": False}
                 )
-            # Fallback for dev / tests when secret is not yet injected
-            logger.warning(
-                "SUPABASE_JWT_SECRET not set; decoding token WITHOUT signature verification. "
-                "This is acceptable in development/test only. "
-                "Set SUPABASE_JWT_SECRET before deploying to production."
+            elif is_debug_or_test:
+                logger.warning(
+                    "Using unverified HS256 token decoding in development/testing."
+                )
+                payload = jwt.decode(
+                    token,
+                    options={"verify_signature": False}
+                )
+            else:
+                raise ValueError(
+                    "SUPABASE_JWT_SECRET is not configured."
+                )
+
+        else:
+            raise ValueError(
+                f"Unsupported token signing algorithm: {algorithm}"
             )
-            payload = jwt.decode(
-                token,
-                options={"verify_signature": False}
-            )
+
         return payload
+
     except jwt.ExpiredSignatureError:
         raise ValueError("Token has expired")
     except ValueError:
@@ -88,7 +132,9 @@ def require_auth(f):
 
         if supabase_admin:
             try:
-                res = supabase_admin.table("profiles").select("*").eq("id", user_id).execute()
+                res = supabase_admin.table("profiles").select(
+                    "id, first_name, last_name, avatar_path, role"
+                ).eq("id", user_id).execute()
                 if res.data and len(res.data) > 0:
                     profile_data = res.data[0]
                     account_status = profile_data.get("status", "active")
