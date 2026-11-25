@@ -77,7 +77,7 @@ def generate_assistant_response(user_query, child_context=None):
                 f"Parent question: {user_query}"
             )
             resp = requests.post(
-                f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={gemini_key}",
+                f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key={gemini_key}",
                 json={"contents": [{"parts": [{"text": prompt}]}]},
                 timeout=10
             )
@@ -249,7 +249,7 @@ def send_ai_message(conversation_id):
                 "role": "assistant",
                 "content": reply["content"],
                 "safety_flags": reply.get("safety_flags"),
-                "model": "gemini-1.5-flash" if os.environ.get("GEMINI_API_KEY") else "pediatric-rule-engine",
+                "model": "gemini-3.8-flash" if os.environ.get("GEMINI_API_KEY") else "pediatric-rule-engine",
                 "created_at": now_iso
             }).execute()
 
