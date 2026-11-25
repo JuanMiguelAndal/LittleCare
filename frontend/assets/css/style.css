@@ -109,6 +109,11 @@ details.switch .menu{position:absolute;right:0;top:46px;background:#fff;border-r
 .section{max-width:1240px;margin:0 auto;padding:24px 32px;width:100%}.section h2.center{text-align:center;font-weight:500;font-size:30px;margin:20px 0 28px}
 .mini{display:flex;align-items:center;gap:16px;background:#fff;border-radius:22px;padding:18px 20px;font:700 15px 'Nunito',system-ui,sans-serif;box-shadow:var(--shadow)}
 .mini .ico{width:58px;height:58px}
+a.mini{cursor:pointer;transition:transform .15s,box-shadow .15s}
+a.mini:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(27,43,75,.12)}
+a.mini:focus-visible{outline:3px solid #7fb2ff;outline-offset:3px}
+.mini-arrow{margin-left:auto;width:14px;height:14px;color:var(--blue)}
+@media (prefers-reduced-motion:reduce){a.mini{transition:none}a.mini:hover{transform:none}}
 .why{display:flex;justify-content:center;gap:70px;flex-wrap:wrap;font:700 14px 'Nunito',system-ui,sans-serif;padding:20px 0 40px}
 .why span::before{content:'✓';color:var(--blue);margin-right:8px}
 .pg-head .eyebrow{font-weight:700;font-size:12.5px}.pg-head .eyebrow b{color:var(--blue)}

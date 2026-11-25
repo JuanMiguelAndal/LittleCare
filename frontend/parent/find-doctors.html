@@ -6,50 +6,29 @@
   <title>Find Doctors · LittleCare</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
-    <link rel="icon" href="../assets/images/icons/favicon.svg">
+  <link rel="icon" href="../assets/images/icons/favicon.svg">
   <link rel="stylesheet" href="../assets/css/style.css">
   <link rel="stylesheet" href="../assets/css/dashboard.css">
+  <link rel="stylesheet" href="../assets/css/portal.css">
   <link rel="stylesheet" href="../assets/css/responsive.css">
 </head>
-<body class="" data-root="../" data-page="find-doctors">
+<body data-root="../" data-role="parent" data-page="parent-find-doctors">
 <a class="skip-link" href="#main">Skip to main content</a>
-<header class="topbar">
-  <a class="brand" href="dashboard.html"><img src="../assets/images/logo/logo.png" alt="">LittleCare</a>
-  <button class="menu-btn" aria-label="Menu" aria-controls="main-nav"></button>
-  <nav class="nav" id="main-nav" aria-label="Main">
-    <a href="dashboard.html" class="">Dashboard</a><a href="health-records.html#overview" class="">Health Records</a><a href="find-doctors.html" class="on" aria-current="page">Find Doctors</a><a href="consultations.html" class="">Consultations</a>
-  </nav>
-  <div class="top-actions">
-    
-    <details class="switch">
-      <summary class="userchip" aria-label="Account menu"><span class="avatar"><i data-icon="circle-user"></i></span>Account <i data-icon="chevron-down"></i></summary>
-      <div class="menu">
-        <!-- Jinja: {{ user.first_name }} {{ user.last_name }} -->
-        <a href="../auth/login.html"><i data-icon="right-from-bracket"></i> Sign out</a>
-      </div>
-    </details>
-  </div>
-</header>
-<div class="shell">
-  <aside class="sidebar" aria-label="Sidebar">
-    <a href="dashboard.html" class="">Dashboard</a><a href="health-records.html#overview" class="">Health Records</a><a href="find-doctors.html" class="on" aria-current="page">Find Doctors</a><a href="consultations.html" class="">Consultations</a>
-    <a href="ai-assistant.html" class="">AI Assistant</a>
-    <img class="mascot" src="../assets/images/illustrations/bear.png" alt="">
-  </aside>
-  <main class="main" id="main">
-<div class="page-head"><div><h1>Find Pediatricians</h1><p>Connect with licensed pediatricians for in-clinic or virtual consultations.</p></div></div>
-<form class="filter-bar" method="get" role="search" data-live>
-  <label class="search" style="margin:0"><input name="q" placeholder="Search doctor name or hospital..." aria-label="Search doctors"></label>
-  <select class="select" name="specialty" aria-label="Specialty"><option value="">All Specialties</option></select>
-  <button class="btn primary" style="padding:0 34px">Search</button>
-</form>
-<!-- Jinja: {% for d in doctors %} <div class="card doc-card"> … Dr. {{ d.name }} … </div> {% endfor %} -->
-<div class="card"><div class="empty" ><div class="ico i-blue"><i data-icon="stethoscope"></i></div>Doctors will appear here once verified doctors join.</div></div>
-</main>
-</div>
-
-  <script src="../assets/js/icons.js"></script>
-  <script src="../assets/js/main.js"></script>
-  <script src="../assets/js/dashboard.js"></script>
+<div id="app"></div>
+<script src="../assets/js/icons.js"></script>
+<script src="../assets/js/icons-extra.js"></script>
+<script src="../assets/js/main.js"></script>
+<script src="../assets/js/vendor/supabase.js"></script>
+<script src="../assets/js/portal/config.js"></script>
+<script src="../assets/js/portal/mocks/more.js"></script>
+<script src="../assets/js/portal/mocks/index.js"></script>
+<script src="../assets/js/portal/session.js"></script>
+<script src="../assets/js/portal/api.js"></script>
+<script src="../assets/js/portal/ui.js"></script>
+<script src="../assets/js/portal/nav-config.js"></script>
+<script src="../assets/js/portal/layout.js"></script>
+<script src="../assets/js/portal/kit.js"></script>
+<script src="../assets/js/portal/services/core.js"></script>
+<script src="../assets/js/portal/pages/parent-find-doctors.js"></script>
 </body>
 </html>

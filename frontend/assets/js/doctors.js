@@ -15,6 +15,7 @@
       node.querySelector('[data-f=name]').textContent = 'Dr. ' + d.name;
       node.querySelector('[data-f=specialty]').textContent = d.specialty;
       node.querySelector('[data-f=meta]').textContent = [d.rating ? 'Rating ' + d.rating : '', d.consultations ? d.consultations + ' consultations' : '', d.hospital || ''].filter(Boolean).join(' · ');
+      const book = node.querySelector('a.btn'); if (book) { book.href = LCPublic.bookHref(d.id); book.textContent = 'Book Appointment'; }
       list.appendChild(node);
     });
     hydrateIcons(list);

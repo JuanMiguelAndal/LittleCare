@@ -28,7 +28,7 @@
     <a href="../pages/contact.html" class="">Contacts</a>
   </nav>
   <div class="top-actions">
-    <a class="btn" href="login.html">Sign In</a><details class="switch gs"><summary class="btn primary">Get Started <i data-icon="chevron-down"></i></summary><div class="menu"><a href="register.html"><i data-icon="user"></i> Register as a Parent</a><a href="register.html#doctor"><i data-icon="user-doctor"></i> Register as a Doctor</a></div></details>
+    <a class="btn" href="login.html">Sign In</a><a class="btn primary" href="register.html">Get Started</a>
   </div>
 </header>
 <main id="main" style="flex:1;display:flex;flex-direction:column">
@@ -39,7 +39,7 @@
   <div class="field"><label for="pw">Password</label><div class="pw-wrap"><input id="pw" class="in" type="password" name="password" placeholder="Enter Your Password" required autocomplete="current-password"><button type="button" class="pw-toggle"></button></div></div>
   <div class="row-between"><label><input type="checkbox" name="remember"> Keep me signed in</label><a href="forgot-password.html">Forgot Password?</a></div>
   <button class="btn primary block lg" type="submit">Sign In</button>
-  <p class="foot">Don't have an account yet?<br><a href="register.html">Register as Parent</a> • <a href="register.html#doctor">Join as Doctor</a></p>
+  <p class="foot">Don't have an account yet?<br><a href="register.html">Register as Parent</a><br><span class="muted small">Doctors: sign in with your LittleCare doctor account.</span></p>
 </form>
 </main>
 <footer class="footer">
@@ -54,8 +54,8 @@
       <ul><li><a href="../index.html">Home</a></li><li><a href="../pages/about.html">About Us</a></li><li><a href="../pages/services.html">Services</a></li><li><a href="../pages/doctors.html">Doctors</a></li><li><a href="../pages/contact.html">Contacts</a></li></ul>
     </nav>
     <nav aria-label="Get started">
-      <h3>For Parents &amp; Doctors</h3>
-      <ul><li><a href="../auth/login.html">Sign In</a></li><li><a href="../auth/register.html">Register as Parent</a></li><li><a href="../auth/register.html#doctor">Join as Doctor</a></li><li><a href="../pages/privacy.html">Privacy Policy</a></li><li><a href="../pages/terms.html">Terms of Service</a></li></ul>
+      <h3>For Parents</h3>
+      <ul><li><a href="../auth/login.html">Sign In</a></li><li><a href="../auth/register.html">Register as Parent</a></li><li><a href="../pages/privacy.html">Privacy Policy</a></li><li><a href="../pages/terms.html">Terms of Service</a></li></ul>
     </nav>
     <div>
       <h3>Contact Us</h3>
@@ -74,5 +74,11 @@
   <script src="../assets/js/icons.js"></script>
   <script src="../assets/js/main.js"></script>
   <script src="../assets/js/auth.js"></script>
+  <script src="../assets/js/vendor/supabase.js"></script>
+  <script src="../assets/js/portal/config.js"></script>
+  <script src="../assets/js/portal/mocks/index.js"></script>
+  <script src="../assets/js/portal/session.js"></script>
+  <script src="../assets/js/portal/api.js"></script>
+  <script src="../assets/js/portal/login.js"></script>
 </body>
 </html>

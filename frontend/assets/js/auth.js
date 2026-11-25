@@ -5,6 +5,7 @@ const page = document.body.dataset.page;
 const PLACEHOLDER = 'Placeholder: this form is not connected to the backend yet, so nothing was submitted.';
 
 document.querySelectorAll('form.auth').forEach(form => {
+  if (page === 'login' || page === 'register') return;   // handled by portal/login.js and portal/register.js
   form.addEventListener('submit', e => {
     e.preventDefault();
     if (!validateForm(form)) return;

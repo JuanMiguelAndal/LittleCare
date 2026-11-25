@@ -6,122 +6,29 @@
   <title>Health Records · LittleCare</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
-    <link rel="icon" href="../assets/images/icons/favicon.svg">
+  <link rel="icon" href="../assets/images/icons/favicon.svg">
   <link rel="stylesheet" href="../assets/css/style.css">
   <link rel="stylesheet" href="../assets/css/dashboard.css">
+  <link rel="stylesheet" href="../assets/css/portal.css">
   <link rel="stylesheet" href="../assets/css/responsive.css">
 </head>
-<body class="" data-root="../" data-page="health-records">
+<body data-root="../" data-role="parent" data-page="parent-health-records">
 <a class="skip-link" href="#main">Skip to main content</a>
-<header class="topbar">
-  <a class="brand" href="dashboard.html"><img src="../assets/images/logo/logo.png" alt="">LittleCare</a>
-  <button class="menu-btn" aria-label="Menu" aria-controls="main-nav"></button>
-  <nav class="nav" id="main-nav" aria-label="Main">
-    <a href="dashboard.html" class="">Dashboard</a><a href="health-records.html#overview" class="on" aria-current="page">Health Records</a><a href="find-doctors.html" class="">Find Doctors</a><a href="consultations.html" class="">Consultations</a>
-  </nav>
-  <div class="top-actions">
-    
-    <details class="switch">
-      <summary class="userchip" aria-label="Account menu"><span class="avatar"><i data-icon="circle-user"></i></span>Account <i data-icon="chevron-down"></i></summary>
-      <div class="menu">
-        <!-- Jinja: {{ user.first_name }} {{ user.last_name }} -->
-        <a href="../auth/login.html"><i data-icon="right-from-bracket"></i> Sign out</a>
-      </div>
-    </details>
-  </div>
-</header>
-<div class="shell">
-  <aside class="sidebar" aria-label="Sidebar">
-    <a href="dashboard.html" class="">Dashboard</a><a href="health-records.html#overview" class="on" aria-current="page">Health Records</a><a href="find-doctors.html" class="">Find Doctors</a><a href="consultations.html" class="">Consultations</a>
-    <a href="ai-assistant.html" class="">AI Assistant</a>
-    <img class="mascot" src="../assets/images/illustrations/bear.png" alt="">
-  </aside>
-  <main class="main" id="main">
-<div class="page-head"><div><h1>Health Records</h1><p>Keep a complete and organized record of your baby’s health.</p></div></div>
-<div class="notice"><i data-icon="circle-info"></i><span>No baby profile yet. <a href="baby-profile.html" class="link">Add a baby profile</a> before saving records.</span></div>
-<nav class="tabs" aria-label="Record sections">
-  <a href="#overview" data-tab="overview">Overview</a>
-  <a href="#growth" data-tab="growth">Growth</a>
-  <a href="#immunizations" data-tab="immunizations">Immunizations</a>
-  <a href="#checkups" data-tab="checkups">Checkups</a>
-  <a href="#history" data-tab="history">Medical History</a>
-</nav>
-<section data-panel="overview">
-<div class="grid" style="grid-template-columns:1fr 1.1fr">
-  <div class="card" style="display:flex;flex-direction:column;min-height:480px">
-    <div class="card-head"><h2>Growth Summary</h2></div>
-    <div class="chart" data-title="Weight over time" data-points='[]'></div>
-    <div class="trio"><div><small>Weight</small><b>—</b></div><div style="text-align:center"><small>Length</small><b>—</b></div><div style="text-align:right"><small>BMI</small><b>—</b></div></div>
-    <a class="btn primary block" style="margin-top:auto;padding:14px" href="#growth" data-goto="growth">Log Measurement</a>
-  </div>
-  <div class="card" style="display:flex;flex-direction:column"><div class="card-head"><h2>Recent Records</h2></div>
-    <div class="empty" ><div class="ico i-blue"><i data-icon="file-medical"></i></div>No records yet. Growth, vaccine and checkup entries will appear here.</div>
-    <a class="link" style="text-align:center;margin-top:auto;padding-top:14px" href="#history">View All Records <i data-icon="arrow-right"></i></a>
-  </div>
-</div>
-</section>
-<section data-panel="growth" hidden>
-<div class="grid split-eq" style="grid-template-columns:1.4fr 1fr">
-  <div class="card"><h2>Growth entries</h2>
-    <div class="table-wrap"><table><thead><tr><th>Date</th><th>Weight</th><th>Length</th><th>Head circ.</th></tr></thead>
-    <tbody><tr><td colspan="4"><div class="empty">No growth entries yet. Log your first measurement.</div></td></tr></tbody></table></div>
-  </div>
-  <form class="card" method="post" action="#"><!-- Jinja: value="{{ baby.id }}" --><input type="hidden" name="baby_id" value=""><h2>Log measurement</h2>
-    <div class="field"><label for="g-date">Date</label><input id="g-date" class="in" type="date" name="measured_on" required></div>
-    <div class="field"><label for="g-w">Weight (kg)</label><input id="g-w" class="in" type="number" inputmode="decimal" step="0.01" min="0.3" max="30" name="weight_kg"></div>
-    <div class="field"><label for="g-l">Length (cm)</label><input id="g-l" class="in" type="number" inputmode="decimal" step="0.1" min="20" max="130" name="length_cm"></div>
-    <div class="field"><label for="g-h">Head circumference (cm)</label><input id="g-h" class="in" type="number" inputmode="decimal" step="0.1" min="20" max="60" name="head_circ_cm"></div>
-    <button class="btn primary block">Save measurement</button></form>
-</div>
-</section>
-<section data-panel="immunizations" hidden>
-<div class="grid" style="grid-template-columns:1.4fr 1fr">
-  <div class="card"><h2>Vaccination history</h2>
-    <div class="empty" ><div class="ico i-green"><i data-icon="syringe"></i></div>No vaccines recorded yet.</div></div>
-  <form class="card" method="post" action="#"><!-- Jinja: value="{{ baby.id }}" --><input type="hidden" name="baby_id" value=""><h2>Log vaccine dose</h2>
-    <div class="field"><label for="v-name">Vaccine</label><input id="v-name" class="in" name="vaccine_name" placeholder="e.g. Pentavalent (DTP-HepB-Hib)" required maxlength="120"></div>
-    <div class="field"><label for="v-dose">Dose</label><input id="v-dose" class="in" name="dose" placeholder="e.g. Dose 1" maxlength="40"></div>
-    <div class="field"><label for="v-status">Status</label><select id="v-status" class="in" name="status"><option value="given">Given</option><option value="scheduled">Scheduled</option></select></div>
-    <div class="field"><label for="v-date">Date</label><input id="v-date" class="in" type="date" name="date_on" required></div>
-    <button class="btn green block">Save vaccine</button></form>
-</div>
-</section>
-<section data-panel="checkups" hidden>
-<div class="grid" style="grid-template-columns:1.4fr 1fr">
-  <div class="card"><h2>Pediatric checkups</h2>
-    <div class="empty" ><div class="ico i-red"><i data-icon="heart-pulse"></i></div>No checkups recorded yet.</div></div>
-  <form class="card" method="post" action="#"><!-- Jinja: value="{{ baby.id }}" --><input type="hidden" name="baby_id" value=""><h2>Record checkup</h2>
-    <div class="field"><label for="c-title">Title</label><input id="c-title" class="in" name="title" placeholder="Routine checkup" required maxlength="120"></div>
-    <div class="field"><label for="c-date">Date</label><input id="c-date" class="in" type="date" name="checkup_on" required></div>
-    <div class="field"><label for="c-doc">Doctor</label><input id="c-doc" class="in" name="doctor_name" maxlength="120"></div>
-    <div class="field"><label for="c-notes">Notes</label><textarea id="c-notes" class="in" name="notes" maxlength="2000"></textarea></div>
-    <button class="btn primary block">Save checkup</button></form>
-</div>
-</section>
-<section data-panel="history" hidden>
-<div class="grid" style="grid-template-columns:1.4fr 1fr">
-  <div>
-    <div class="card"><h2>Medical history</h2><div class="empty" ><div class="ico i-purple"><i data-icon="notes-medical"></i></div>No history entries yet.</div></div>
-    <div class="card mt"><h2>Uploaded documents</h2><div class="empty" ><div class="ico i-blue"><i data-icon="file-lines"></i></div>Upload lab results, prescriptions or photos.</div></div>
-  </div>
-  <div>
-    <form class="card" method="post" action="#"><!-- Jinja: value="{{ baby.id }}" --><input type="hidden" name="baby_id" value=""><h2>Add history entry</h2>
-      <div class="field"><label for="h-title">Title</label><input id="h-title" class="in" name="title" placeholder="e.g. Allergy to eggs" required maxlength="120"></div>
-      <div class="field"><label for="h-date">Date</label><input id="h-date" class="in" type="date" name="recorded_on"></div>
-      <div class="field"><label for="h-notes">Notes</label><textarea id="h-notes" class="in" name="notes" maxlength="2000"></textarea></div>
-      <button class="btn primary block">Save entry</button></form>
-    <form class="card mt" method="post" enctype="multipart/form-data" action="#"><!-- Jinja: value="{{ baby.id }}" --><input type="hidden" name="baby_id" value=""><h2>Upload a document</h2>
-      <div class="field"><label for="u-title">Title</label><input id="u-title" class="in" name="title" placeholder="e.g. CBC lab result" maxlength="120"></div>
-      <div class="field"><label for="u-file">File (PDF, PNG, JPG or WEBP)</label><input id="u-file" class="in" type="file" name="file" accept=".pdf,.png,.jpg,.jpeg,.webp" required></div>
-      <button class="btn block">Upload</button></form>
-  </div>
-</div>
-</section>
-</main>
-</div>
-
-  <script src="../assets/js/icons.js"></script>
-  <script src="../assets/js/main.js"></script>
-  <script src="../assets/js/dashboard.js"></script>
+<div id="app"></div>
+<script src="../assets/js/icons.js"></script>
+<script src="../assets/js/icons-extra.js"></script>
+<script src="../assets/js/main.js"></script>
+<script src="../assets/js/vendor/supabase.js"></script>
+<script src="../assets/js/portal/config.js"></script>
+<script src="../assets/js/portal/mocks/more.js"></script>
+<script src="../assets/js/portal/mocks/index.js"></script>
+<script src="../assets/js/portal/session.js"></script>
+<script src="../assets/js/portal/api.js"></script>
+<script src="../assets/js/portal/ui.js"></script>
+<script src="../assets/js/portal/nav-config.js"></script>
+<script src="../assets/js/portal/layout.js"></script>
+<script src="../assets/js/portal/kit.js"></script>
+<script src="../assets/js/portal/services/core.js"></script>
+<script src="../assets/js/portal/pages/parent-health-records.js"></script>
 </body>
 </html>

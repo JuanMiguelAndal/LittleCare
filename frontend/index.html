@@ -27,7 +27,7 @@
     <a href="pages/contact.html" class="">Contacts</a>
   </nav>
   <div class="top-actions">
-    <a class="btn" href="auth/login.html">Sign In</a><details class="switch gs"><summary class="btn primary">Get Started <i data-icon="chevron-down"></i></summary><div class="menu"><a href="auth/register.html"><i data-icon="user"></i> Register as a Parent</a><a href="auth/register.html#doctor"><i data-icon="user-doctor"></i> Register as a Doctor</a></div></details>
+    <a class="btn" href="auth/login.html">Sign In</a><a class="btn primary" href="auth/register.html">Get Started</a>
   </div>
 </header>
 <main id="main" style="flex:1;display:flex;flex-direction:column">
@@ -51,11 +51,14 @@
 <section class="section">
   <h2 class="center">Everything You Need for Baby's Health</h2>
   <div class="grid g4">
-    <div class="mini"><div class="ico i-blue"><i data-icon="chart-line"></i></div>Growth Tracker</div>
-    <div class="mini"><div class="ico i-blue"><i data-icon="syringe"></i></div>Immunization Records</div>
-    <div class="mini"><div class="ico i-blue"><i data-icon="robot"></i></div>AI Health Assistant</div>
-    <div class="mini"><div class="ico i-blue"><i data-icon="stethoscope"></i></div>Pediatric Consultation</div>
+    <a class="mini" href="pages/services.html"><div class="ico i-blue"><i data-icon="chart-line"></i></div>Growth Tracker<i data-icon="chevron-right" class="mini-arrow"></i></a>
+    <a class="mini" href="pages/services.html"><div class="ico i-blue"><i data-icon="syringe"></i></div>Immunization Records<i data-icon="chevron-right" class="mini-arrow"></i></a>
+    <a class="mini" href="pages/services.html"><div class="ico i-blue"><i data-icon="robot"></i></div>AI Health Assistant<i data-icon="chevron-right" class="mini-arrow"></i></a>
+    <a class="mini" href="pages/doctors.html"><div class="ico i-blue"><i data-icon="stethoscope"></i></div>Pediatric Consultation<i data-icon="chevron-right" class="mini-arrow"></i></a>
   </div>
+  <h2 class="center" style="margin-top:56px" id="doctors">Meet Our Pediatricians</h2>
+  <div class="grid g4" id="home-doctors" aria-live="polite" style="margin-top:20px"></div>
+  <p class="center" style="margin-top:18px"><a class="btn ghost" href="pages/doctors.html">View all doctors</a></p>
   <h2 class="center" style="font-weight:700;font-size:22px;margin-top:44px">Why Choose LittleCare?</h2>
   <div class="why"><span>Trusted Information</span><span>Licensed Pediatricians</span><span>Personalized Guidance</span><span>Safe &amp; Parent-Friendly</span></div>
 </section>
@@ -72,8 +75,8 @@
       <ul><li><a href="index.html">Home</a></li><li><a href="pages/about.html">About Us</a></li><li><a href="pages/services.html">Services</a></li><li><a href="pages/doctors.html">Doctors</a></li><li><a href="pages/contact.html">Contacts</a></li></ul>
     </nav>
     <nav aria-label="Get started">
-      <h3>For Parents &amp; Doctors</h3>
-      <ul><li><a href="auth/login.html">Sign In</a></li><li><a href="auth/register.html">Register as Parent</a></li><li><a href="auth/register.html#doctor">Join as Doctor</a></li><li><a href="pages/privacy.html">Privacy Policy</a></li><li><a href="pages/terms.html">Terms of Service</a></li></ul>
+      <h3>For Parents</h3>
+      <ul><li><a href="auth/login.html">Sign In</a></li><li><a href="auth/register.html">Register as Parent</a></li><li><a href="pages/privacy.html">Privacy Policy</a></li><li><a href="pages/terms.html">Terms of Service</a></li></ul>
     </nav>
     <div>
       <h3>Contact Us</h3>
@@ -91,5 +94,7 @@
   
   <script src="assets/js/icons.js"></script>
   <script src="assets/js/main.js"></script>
+  <script src="assets/js/portal/config.js"></script>
+  <script src="assets/js/public-doctors.js"></script>
 </body>
 </html>

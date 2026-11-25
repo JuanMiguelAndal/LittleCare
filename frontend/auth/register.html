@@ -28,7 +28,7 @@
     <a href="../pages/contact.html" class="">Contacts</a>
   </nav>
   <div class="top-actions">
-    <a class="btn" href="login.html">Sign In</a><details class="switch gs"><summary class="btn primary">Get Started <i data-icon="chevron-down"></i></summary><div class="menu"><a href="register.html"><i data-icon="user"></i> Register as a Parent</a><a href="register.html#doctor"><i data-icon="user-doctor"></i> Register as a Doctor</a></div></details>
+    <a class="btn" href="login.html">Sign In</a><a class="btn primary" href="register.html">Get Started</a>
   </div>
 </header>
 <main id="main" style="flex:1;display:flex;flex-direction:column">
@@ -64,7 +64,7 @@
   </div>
   <div class="field"><label for="d-md">Consultation Availability</label><select id="d-md" class="in" name="mode" required><option value="" disabled selected>Select availability</option><option>In-Clinic &amp; Teleconsultation</option><option>In-Clinic only</option><option>Teleconsultation only</option></select></div>
   <div class="field"><label for="d-bio">Professional Biography &amp; Clinical Experience</label><textarea id="d-bio" class="in" name="bio" required minlength="20" maxlength="800" placeholder="Brief overview of clinical focus, subspeciality training, or hospital appointments..."></textarea></div>
-  <div class="field"><label for="d-cr">Credentials for verification (PRC ID, diploma, certificates)</label><input id="d-cr" class="in" type="file" name="credentials" multiple accept=".pdf,.png,.jpg,.jpeg,.webp" required><small class="muted">PDF, PNG, JPG or WEBP · up to 10 MB total. Only administrators can open these files.</small></div>
+  <div class="field"><label for="d-cr">Credentials for verification (PRC ID, diploma, certificates)</label><input id="d-cr" class="in" type="file" name="credentials" multiple accept=".pdf,.png,.jpg,.jpeg" required><small class="muted">PDF, PNG or JPG · up to 10 MB total. Only administrators can open these files.</small></div>
   <div class="two">
     <div class="field"><label for="d-pw">Password</label><div class="pw-wrap"><input id="d-pw" class="in" type="password" name="password" placeholder="Choose password" minlength="6" required autocomplete="new-password"><button type="button" class="pw-toggle"></button></div></div>
     <div class="field"><label for="d-cf">Confirm Password</label><div class="pw-wrap"><input id="d-cf" class="in" type="password" name="confirm" placeholder="Confirm password" required data-match="password" autocomplete="new-password"><button type="button" class="pw-toggle"></button></div></div>
@@ -86,8 +86,8 @@
       <ul><li><a href="../index.html">Home</a></li><li><a href="../pages/about.html">About Us</a></li><li><a href="../pages/services.html">Services</a></li><li><a href="../pages/doctors.html">Doctors</a></li><li><a href="../pages/contact.html">Contacts</a></li></ul>
     </nav>
     <nav aria-label="Get started">
-      <h3>For Parents &amp; Doctors</h3>
-      <ul><li><a href="../auth/login.html">Sign In</a></li><li><a href="../auth/register.html">Register as Parent</a></li><li><a href="../auth/register.html#doctor">Join as Doctor</a></li><li><a href="../pages/privacy.html">Privacy Policy</a></li><li><a href="../pages/terms.html">Terms of Service</a></li></ul>
+      <h3>For Parents</h3>
+      <ul><li><a href="../auth/login.html">Sign In</a></li><li><a href="../auth/register.html">Register as Parent</a></li><li><a href="../pages/privacy.html">Privacy Policy</a></li><li><a href="../pages/terms.html">Terms of Service</a></li></ul>
     </nav>
     <div>
       <h3>Contact Us</h3>
@@ -106,5 +106,11 @@
   <script src="../assets/js/icons.js"></script>
   <script src="../assets/js/main.js"></script>
   <script src="../assets/js/auth.js"></script>
+  <script src="../assets/js/vendor/supabase.js"></script>
+  <script src="../assets/js/portal/config.js"></script>
+  <script src="../assets/js/portal/mocks/index.js"></script>
+  <script src="../assets/js/portal/session.js"></script>
+  <script src="../assets/js/portal/api.js"></script>
+  <script src="../assets/js/portal/register.js"></script>
 </body>
 </html>
