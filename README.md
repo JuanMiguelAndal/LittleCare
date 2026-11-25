@@ -11,3 +11,5 @@ IF inside a folder: {http://localhost:3000/testFolder2/signupTest.html}
 
 Step 3.)
 Test out the deployed backend, check the js files and html files on how it use HTTP Methods
+
+Additional Note: Ctrl + C to stop the server in terminal
