@@ -314,22 +314,28 @@ def archive_child_profile(child_id):
 
     return success_response(data={"message": "Child profile archived successfully", "id": child_id, "dry_run": True})
 
+
 @children_bp.route("/children/<child_id>/photo-upload-url", methods=["POST"])
 @require_role("parent")
 def get_child_photo_upload_url(child_id):
     """
-    Generates a signed upload URL for the child profile photo in the private 'child-photos' storage bucket.
+    Generates a signed upload URL for the child profile photo
+    in the private 'profile-photos' storage bucket.
     """
     user_id = g.current_user["id"]
     if not can_access_child(user_id, "parent", child_id):
-        return error_response(code="NOT_FOUND", message="Child profile not found or unauthorized", status_code=404)
+        return error_response(
+            code="NOT_FOUND",
+            message="Child profile not found or unauthorized",
+            status_code=404
+        )
 
-    storage_path = f"children/{child_id}/{uuid.uuid4()}.jpg"
+    storage_path = f"babies/{child_id}/{uuid.uuid4()}.jpg"
     signed_url = None
 
     if supabase_admin:
         try:
-            res = supabase_admin.storage.from_("child-photos").create_signed_upload_url(storage_path)
+            res = supabase_admin.storage.from_("profile-photos").create_signed_upload_url(storage_path)
             signed_url = res.get("signed_url") or res.get("url")
         except Exception as e:
             logger.warning(f"Error creating photo upload URL: {e}")
@@ -338,3 +344,90 @@ def get_child_photo_upload_url(child_id):
         "upload_url": signed_url or f"/mock-upload/{storage_path}",
         "storage_path": storage_path
     })
+
+
+@children_bp.route("/children/<child_id>/photo-url", methods=["GET"])
+@require_auth
+def get_child_photo_url(child_id):
+    """
+    Generates a temporary signed download URL for a child's profile photo.
+    Accessible only to users authorized to view the child's basic profile.
+    """
+    user_id = g.current_user["id"]
+    role = g.current_user["role"]
+
+    if not can_access_child(user_id, role, child_id, needed_scope="basic"):
+        return error_response(
+            code="NOT_FOUND",
+            message="Child profile not found or unauthorized",
+            status_code=404
+        )
+
+    if not supabase_admin:
+        return error_response(
+            code="SERVICE_UNAVAILABLE",
+            message="Photo storage is unavailable",
+            status_code=503
+        )
+
+    try:
+        res = (
+            supabase_admin.table("children")
+            .select("photo_path")
+            .eq("id", child_id)
+            .is_("archived_at", "null")
+            .execute()
+        )
+
+        if not res.data:
+            return error_response(
+                code="NOT_FOUND",
+                message="Child profile not found",
+                status_code=404
+            )
+
+        storage_path = res.data[0].get("photo_path")
+
+        if not storage_path:
+            return error_response(
+                code="NOT_FOUND",
+                message="Child profile has no photo",
+                status_code=404
+            )
+
+        expected_prefix = f"babies/{child_id}/"
+
+        if (
+            not storage_path.startswith(expected_prefix)
+            or ".." in storage_path.split("/")
+        ):
+            logger.warning("Invalid child photo path for child %s", child_id)
+            return error_response(
+                code="INVALID_STORAGE_PATH",
+                message="Invalid child photo path",
+                status_code=400
+            )
+
+        result = (
+            supabase_admin.storage
+            .from_("profile-photos")
+            .create_signed_url(storage_path, 300)
+        )
+
+        signed_url = result.get("signed_url") or result.get("signedURL")
+
+        if not signed_url:
+            raise Exception("Supabase did not return a signed URL")
+
+        return success_response(data={
+            "photo_url": signed_url,
+            "expires_in": 300
+        })
+
+    except Exception as e:
+        logger.error("Error generating child photo URL: %s", e)
+        return error_response(
+            code="INTERNAL_ERROR",
+            message="Failed to generate child photo URL",
+            status_code=500
+        )
