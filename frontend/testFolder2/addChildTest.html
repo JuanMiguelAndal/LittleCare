@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LittleCare — Parent Login & Add Child Test</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 760px; margin: 32px auto; padding: 0 16px; color: #243044; }
+    h1 { margin-bottom: 6px; }
+    .muted { color: #667085; font-size: 14px; }
+    form, section { border: 1px solid #d9e0e8; border-radius: 12px; padding: 20px; margin-top: 20px; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    label { display: block; margin: 14px 0 6px; font-weight: 600; }
+    input, select { box-sizing: border-box; width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 7px; font: inherit; }
+    button { margin-top: 18px; padding: 11px 18px; border: 0; border-radius: 7px; background: #176b87; color: white; font-weight: 700; cursor: pointer; }
+    button:disabled { opacity: .6; cursor: wait; }
+    button.secondary { background: #526174; }
+    #loginResult, #result { white-space: pre-wrap; overflow-wrap: anywhere; background: #f5f7fa; border-radius: 8px; padding: 14px; min-height: 40px; margin-top: 14px; }
+    .child { padding: 12px 0; border-bottom: 1px solid #e5e7eb; }
+    .child:last-child { border-bottom: 0; }
+    .hidden { display: none !important; }
+    @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <h1>LittleCare — Parent Login & Add Child Test</h1>
+  <p class="muted">Sign in as a parent first. Child creation is available only after a successful parent login.</p>
+
+  <section id="loginSection">
+    <h2>Parent Login</h2>
+    <form id="loginForm">
+      <label for="email">Email</label>
+      <input id="email" type="email" autocomplete="username" required>
+
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" required>
+
+      <button id="loginButton" type="submit">Log in</button>
+      <div id="loginResult">Enter your parent account credentials.</div>
+    </form>
+  </section>
+
+  <div id="parentSection" class="hidden">
+    <section>
+      <h2>Parent account</h2>
+      <p id="parentInfo" class="muted"></p>
+      <button type="button" id="logoutButton" class="secondary">Log out</button>
+    </section>
+
+    <section>
+      <h2>Parent's children</h2>
+      <button type="button" id="loadChildrenButton">Load children</button>
+      <div id="childrenList">Loading child profiles...</div>
+    </section>
+
+    <form id="childForm">
+      <h2>Add a child</h2>
+      <div class="grid">
+        <div>
+          <label for="firstName">Child's first name</label>
+          <input id="firstName" type="text" required>
+        </div>
+        <div>
+          <label for="lastName">Child's last name (optional)</label>
+          <input id="lastName" type="text">
+        </div>
+        <div>
+          <label for="birthDate">Date of birth</label>
+          <input id="birthDate" type="date" required>
+        </div>
+        <div>
+          <label for="sex">Sex</label>
+          <select id="sex" required>
+            <option value="">Select sex</option>
+            <option value="male">Male</option>
+            <option value="female">Female</option>
+          </select>
+        </div>
+        <div>
+          <label for="birthWeightKg">Birth weight (kg, optional)</label>
+          <input id="birthWeightKg" type="number" min="0.3" max="40" step="0.01" placeholder="e.g. 3.2">
+        </div>
+        <div>
+          <label for="birthLengthCm">Birth length (cm, optional)</label>
+          <input id="birthLengthCm" type="number" min="25" max="150" step="0.1" placeholder="e.g. 50">
+        </div>
+        <div>
+          <label for="bloodType">Blood type (optional)</label>
+          <select id="bloodType">
+            <option value="">Not specified</option>
+            <option>O+</option><option>O-</option>
+            <option>A+</option><option>A-</option>
+            <option>B+</option><option>B-</option>
+            <option>AB+</option><option>AB-</option>
+          </select>
+        </div>
+      </div>
+      <button id="submitButton" type="submit">Add child</button>
+      <div id="result">Ready to add a child.</div>
+    </form>
+  </div>
+
+  <script type="module">
+    import { supabaseClient } from '../supabase-client.js';
+    import { setSupabaseClient, login, logout } from '../js/auth.js';
+    import { createChild, listChildren } from '../js/parent/children.js';
+
+    const loginSection = document.getElementById('loginSection');
+    const parentSection = document.getElementById('parentSection');
+    const loginForm = document.getElementById('loginForm');
+    const loginButton = document.getElementById('loginButton');
+    const loginResult = document.getElementById('loginResult');
+    const parentInfo = document.getElementById('parentInfo');
+    const childForm = document.getElementById('childForm');
+    const submitButton = document.getElementById('submitButton');
+    const result = document.getElementById('result');
+    const childrenList = document.getElementById('childrenList');
+
+    if (!supabaseClient) {
+      loginResult.textContent = 'Setup error: supabaseClient was not exported or initialized by ../supabase-client.js.';
+      loginButton.disabled = true;
+    } else {
+      setSupabaseClient(supabaseClient);
+    }
+
+    document.getElementById('birthDate').max = new Date().toISOString().slice(0, 10);
+
+    function showChildren(children) {
+      if (!Array.isArray(children) || children.length === 0) {
+        childrenList.textContent = 'No child profiles found for this parent.';
+        return;
+      }
+
+      childrenList.replaceChildren();
+      children.forEach((child) => {
+        const item = document.createElement('div');
+        item.className = 'child';
+        const name = [child.first_name, child.last_name].filter(Boolean).join(' ')
+          || child.child_name || 'Unnamed child';
+        const details = [
+          child.birth_date ? `Date of birth: ${child.birth_date}` : null,
+          child.sex ? `Sex: ${child.sex}` : null,
+          child.id ? `ID: ${child.id}` : null
+        ].filter(Boolean).join(' | ');
+
+        const strong = document.createElement('strong');
+        strong.textContent = name;
+        const small = document.createElement('div');
+        small.className = 'muted';
+        small.textContent = details;
+        item.append(strong, small);
+        childrenList.appendChild(item);
+      });
+    }
+
+    async function refreshChildren() {
+      childrenList.textContent = 'Loading child profiles...';
+      try {
+        const children = await listChildren();
+        showChildren(children);
+      } catch (error) {
+        childrenList.textContent = `Could not load children: ${error?.message || String(error)}`;
+        console.error('Load children error:', error);
+      }
+    }
+
+    loginForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      loginButton.disabled = true;
+      loginResult.textContent = 'Signing in...';
+
+      try {
+        const authResult = await login({
+          email: document.getElementById('email').value.trim(),
+          password: document.getElementById('password').value
+        });
+
+        if (authResult.role !== 'parent') {
+          await logout();
+          throw new Error(`This test is for parent accounts. The signed-in account role is "${authResult.role}". Please use a parent account.`);
+        }
+
+        const profile = authResult.profile || {};
+        parentInfo.textContent = `Signed in as ${profile.first_name || ''} ${profile.last_name || ''} (${profile.email || authResult.user?.email || ''})`;
+        loginSection.classList.add('hidden');
+        parentSection.classList.remove('hidden');
+        await refreshChildren();
+      } catch (error) {
+        loginResult.textContent = `Login failed: ${error?.message || String(error)}`;
+        console.error('Parent login error:', error);
+      } finally {
+        loginButton.disabled = false;
+      }
+    });
+
+    document.getElementById('logoutButton').addEventListener('click', async () => {
+      await logout();
+      parentSection.classList.add('hidden');
+      loginSection.classList.remove('hidden');
+      loginForm.reset();
+      loginResult.textContent = 'You have logged out. Sign in again to continue.';
+      childrenList.textContent = '';
+    });
+
+    document.getElementById('loadChildrenButton').addEventListener('click', refreshChildren);
+
+    childForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      submitButton.disabled = true;
+      result.textContent = 'Adding child...';
+
+      const weightValue = document.getElementById('birthWeightKg').value;
+      const lengthValue = document.getElementById('birthLengthCm').value;
+
+      try {
+        const created = await createChild({
+          firstName: document.getElementById('firstName').value.trim(),
+          lastName: document.getElementById('lastName').value.trim(),
+          birthDate: document.getElementById('birthDate').value,
+          sex: document.getElementById('sex').value,
+          birthWeightKg: weightValue === '' ? null : Number(weightValue),
+          birthLengthCm: lengthValue === '' ? null : Number(lengthValue),
+          bloodType: document.getElementById('bloodType').value || null
+        });
+
+        result.textContent = 'Child successfully added.\\n\\nAPI response:\\n' +
+          JSON.stringify(created, null, 2);
+        childForm.reset();
+        document.getElementById('birthDate').max = new Date().toISOString().slice(0, 10);
+        await refreshChildren();
+      } catch (error) {
+        result.textContent = `Failed to add child: ${error?.message || String(error)}`;
+        console.error('Create child error:', error);
+      } finally {
+        submitButton.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

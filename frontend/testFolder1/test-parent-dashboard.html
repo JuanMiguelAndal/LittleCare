@@ -1,0 +1,887 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LittleCare - Parent Dashboard Test</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f7fb;
+      margin: 0;
+      padding: 25px;
+      color: #263445;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: auto;
+    }
+
+    .card {
+      background: white;
+      padding: 22px;
+      margin-bottom: 20px;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+
+    h1, h2, h3 {
+      margin-top: 0;
+    }
+
+    input, button, select {
+      padding: 11px;
+      margin: 6px 0;
+      box-sizing: border-box;
+    }
+
+    input, select {
+      width: 100%;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+    }
+
+    button {
+      border: none;
+      border-radius: 5px;
+      background: #2878d0;
+      color: white;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #185fae;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .logout {
+      background: #d9534f;
+    }
+
+    .test-button {
+      margin-right: 6px;
+    }
+
+    .appointment, .item {
+      border: 1px solid #e1e6ed;
+      padding: 15px;
+      margin: 12px 0;
+      border-radius: 7px;
+    }
+
+    .status {
+      display: inline-block;
+      padding: 5px 9px;
+      background: #e7f1ff;
+      border-radius: 15px;
+      font-size: 12px;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .message {
+      margin-top: 10px;
+      font-size: 14px;
+    }
+
+    .error {
+      color: #c0392b;
+    }
+
+    .success {
+      color: #16834a;
+    }
+
+    .muted {
+      color: #718096;
+    }
+
+    .result {
+      background: #f4f7fb;
+      padding: 12px;
+      border-radius: 6px;
+      margin-top: 12px;
+      overflow-x: auto;
+    }
+
+    pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font-size: 12px;
+    }
+
+    .section-message {
+      font-size: 14px;
+      margin-top: 10px;
+    }
+
+    .read-button {
+      background: #16834a;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <h1>LittleCare Parent Dashboard</h1>
+  <p class="muted">Frontend and backend integration test</p>
+
+  <!-- LOGIN -->
+  <section id="loginSection" class="card">
+    <h2>Parent Login</h2>
+
+    <form id="loginForm">
+      <label>Email</label>
+      <input type="email" id="email" required>
+
+      <label>Password</label>
+      <input type="password" id="password" required>
+
+      <button type="submit">Log In</button>
+    </form>
+
+    <p id="loginMessage" class="message"></p>
+  </section>
+
+  <!-- DASHBOARD -->
+  <section id="dashboardSection" class="hidden">
+
+    <!-- PARENT INFORMATION -->
+    <div class="card">
+  <h2>Parent Information</h2>
+
+  <p id="userEmail"></p>
+  <p id="parentName">Parent name not loaded yet.</p>
+
+  <button onclick="loadParent()">Test Parent Profile</button>
+
+  <p id="parentMessage" class="section-message"></p>
+
+  <div class="result">
+    <strong>API Response</strong>
+    <pre id="parentResult">No response yet.</pre>
+  </div>
+</div>
+
+    <!-- CHILDREN -->
+    <div class="card">
+      <h2>My Children</h2>
+
+      <button onclick="loadChildren()">Load Children</button>
+
+      <p id="childrenMessage" class="section-message"></p>
+
+      <div id="childrenList">
+        <p class="muted">No children loaded yet.</p>
+      </div>
+
+      <div class="result">
+        <strong>API Response</strong>
+        <pre id="childrenRaw">No response yet.</pre>
+      </div>
+    </div>
+
+    <!-- APPOINTMENTS -->
+    <div class="card">
+      <h2>My Appointments</h2>
+
+      <button onclick="loadAppointments()">Refresh Appointments</button>
+
+      <p id="appointmentMessage" class="section-message"></p>
+
+      <div id="appointmentList">
+        <p class="muted">No appointments loaded yet.</p>
+      </div>
+
+      <div class="result">
+        <strong>API Response</strong>
+        <pre id="appointmentRaw">No response yet.</pre>
+      </div>
+    </div>
+
+    <!-- CHILD SELECTOR -->
+    <div class="card">
+      <h2>Select a Child</h2>
+
+      <label for="childSelect">Choose a child for medical records and immunizations:</label>
+      <select id="childSelect">
+        <option value="">Load children first</option>
+      </select>
+    </div>
+
+    <!-- MEDICAL RECORDS -->
+    <div class="card">
+      <h2>Medical Records</h2>
+
+      <button onclick="loadRecordsOverview()">Records Overview</button>
+      <button onclick="loadCheckups()">Checkups</button>
+      <button onclick="loadMedicalHistory()">Medical History</button>
+
+      <p id="recordsMessage" class="section-message"></p>
+
+      <div class="result">
+        <strong>API Response</strong>
+        <pre id="recordsRaw">Select a child and run a test.</pre>
+      </div>
+    </div>
+
+    <!-- IMMUNIZATIONS -->
+    <div class="card">
+      <h2>Immunizations</h2>
+
+      <button onclick="loadVaccineSchedule()">Vaccine Schedule</button>
+      <button onclick="loadChildImmunizations()">Child Immunization Records</button>
+
+      <p id="immunizationMessage" class="section-message"></p>
+
+      <div class="result">
+        <strong>API Response</strong>
+        <pre id="immunizationRaw">Select a child and run a test.</pre>
+      </div>
+    </div>
+
+    <!-- NOTIFICATIONS -->
+    <div class="card">
+      <h2>Notifications</h2>
+
+      <button onclick="loadNotifications()">Load Notifications</button>
+
+      <p id="notificationMessage" class="section-message"></p>
+
+      <div id="notificationList">
+        <p class="muted">No notifications loaded yet.</p>
+      </div>
+
+      <div class="result">
+        <strong>API Response</strong>
+        <pre id="notificationRaw">No response yet.</pre>
+      </div>
+    </div>
+
+    <!-- LOGOUT -->
+    <div class="card">
+      <button id="logoutButton" class="logout">Log Out</button>
+    </div>
+
+  </section>
+
+</div>
+
+<script type="module">
+
+  import { supabaseClient } from '../supabase-client.js';
+  import { config } from '../js/config.js';
+
+  const loginSection = document.getElementById('loginSection');
+  const dashboardSection = document.getElementById('dashboardSection');
+
+  const loginForm = document.getElementById('loginForm');
+  const loginMessage = document.getElementById('loginMessage');
+
+  const childSelect = document.getElementById('childSelect');
+
+  let loadedChildren = [];
+  let loadedNotifications = [];
+
+  // --------------------------------
+  // COMMON API FUNCTIONS
+  // --------------------------------
+
+  async function getToken() {
+    const { data, error } = await supabaseClient.auth.getSession();
+
+    if (error) throw error;
+
+    const token = data.session?.access_token;
+
+    if (!token) {
+      throw new Error('No active session. Please log in again.');
+    }
+
+    return token;
+  }
+
+  function getApiBaseUrl() {
+    const base = config.apiBaseUrl;
+
+    if (!base) {
+      throw new Error('API base URL is missing from config.js.');
+    }
+
+    return base.replace(/\/+$/, '');
+  }
+
+  async function apiRequest(path, method = 'GET', body = null) {
+    const token = await getToken();
+
+    const options = {
+      method,
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      }
+    };
+
+    if (body !== null) {
+      options.body = JSON.stringify(body);
+    }
+
+    const response = await fetch(
+      `${getApiBaseUrl()}${path}`,
+      options
+    );
+
+    const text = await response.text();
+
+    let result = {};
+
+    try {
+      result = text ? JSON.parse(text) : {};
+    } catch {
+      result = { raw_response: text };
+    }
+
+    if (!response.ok) {
+      throw new Error(
+        result.message ||
+        result.error?.message ||
+        `HTTP ${response.status}`
+      );
+    }
+
+    return {
+      status: response.status,
+      data: result
+    };
+  }
+
+  function unwrapData(result) {
+    return result?.data ?? result;
+  }
+
+  function getArray(result) {
+    const data = unwrapData(result);
+
+    if (Array.isArray(data)) return data;
+    if (Array.isArray(data?.items)) return data.items;
+    if (Array.isArray(data?.results)) return data.results;
+
+    return [];
+  }
+
+  function showRaw(elementId, value) {
+    document.getElementById(elementId).textContent =
+      JSON.stringify(value, null, 2);
+  }
+
+  function showMessage(elementId, message, success = true) {
+    const element = document.getElementById(elementId);
+
+    element.textContent = message;
+    element.className =
+      'section-message ' + (success ? 'success' : 'error');
+  }
+
+  async function runTest({
+    path,
+    messageId,
+    rawId,
+    successMessage,
+    method = 'GET',
+    body = null
+  }) {
+    try {
+      const result = await apiRequest(path, method, body);
+
+      showRaw(rawId, result.data);
+
+      showMessage(
+        messageId,
+        `${successMessage} HTTP ${result.status}`,
+        true
+      );
+
+      return result.data;
+
+    } catch (error) {
+      console.error(`API test failed: ${path}`, error);
+
+      showMessage(
+        messageId,
+        `FAILED: ${error.message}`,
+        false
+      );
+
+      showRaw(rawId, { error: error.message });
+
+      return null;
+    }
+  }
+
+  // --------------------------------
+  // LOGIN
+  // --------------------------------
+
+  loginForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+
+    loginMessage.textContent = 'Logging in...';
+    loginMessage.className = 'message';
+
+    const email = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+
+    try {
+      const { data, error } =
+        await supabaseClient.auth.signInWithPassword({
+          email,
+          password
+        });
+
+      if (error) throw error;
+
+      showDashboard(data.user);
+
+      await loadParent();
+      await loadChildren();
+      await loadAppointments();
+      await loadNotifications();
+
+    } catch (error) {
+      loginMessage.textContent = error.message;
+      loginMessage.className = 'message error';
+    }
+  });
+
+  // --------------------------------
+  // SHOW DASHBOARD
+  // --------------------------------
+
+  function showDashboard(user) {
+    loginSection.classList.add('hidden');
+    dashboardSection.classList.remove('hidden');
+
+    document.getElementById('userEmail').textContent =
+      'Logged in as: ' + (user.email || 'Parent');
+
+    loginMessage.textContent = '';
+  }
+
+  // --------------------------------
+  // PARENT PROFILE
+  // --------------------------------
+
+  async function loadParent() {
+  const result = await runTest({
+    path: '/me',
+    messageId: 'parentMessage',
+    rawId: 'parentResult',
+    successMessage: 'Parent profile loaded.'
+  });
+
+  if (!result) return;
+
+  const data = unwrapData(result);
+
+  showRaw('parentResult', result);
+
+  const parent =
+    data?.user ||
+    data?.profile ||
+    data?.parent ||
+    data;
+
+  const name =
+    parent?.full_name ||
+    parent?.name ||
+    [parent?.first_name, parent?.last_name]
+      .filter(Boolean)
+      .join(' ') ||
+    'Name not found';
+
+  document.getElementById('parentName').textContent =
+    'Parent Name: ' + name;
+}
+  // --------------------------------
+  // CHILDREN
+  // --------------------------------
+
+  async function loadChildren() {
+    const result = await runTest({
+      path: '/children',
+      messageId: 'childrenMessage',
+      rawId: 'childrenRaw',
+      successMessage: 'Children loaded.'
+    });
+
+    if (!result) return;
+
+    loadedChildren = getArray(result);
+
+    const list = document.getElementById('childrenList');
+    list.replaceChildren();
+
+    childSelect.replaceChildren();
+
+    if (!loadedChildren.length) {
+      list.textContent = 'No children found.';
+      childSelect.add(new Option('No children found', ''));
+      return;
+    }
+
+    childSelect.add(new Option('Select a child', ''));
+
+    loadedChildren.forEach((child) => {
+      const childId = child.id || child.child_id;
+
+      const name =
+        [child.first_name, child.last_name].filter(Boolean).join(' ') ||
+        child.name ||
+        'Unnamed child';
+
+      const card = document.createElement('div');
+      card.className = 'item';
+
+      const heading = document.createElement('h3');
+      heading.textContent = name;
+
+      const details = document.createElement('p');
+      details.textContent =
+        `ID: ${childId || 'Not provided'} | ` +
+        `Birth date: ${child.birth_date || 'Not provided'} | ` +
+        `Sex: ${child.sex || 'Not provided'}`;
+
+      card.append(heading, details);
+      list.appendChild(card);
+
+      if (childId) {
+        childSelect.add(new Option(name, childId));
+      }
+    });
+
+    showMessage(
+      'childrenMessage',
+      `Successfully loaded ${loadedChildren.length} child record(s).`
+    );
+  }
+
+  function getSelectedChildId() {
+    const childId = childSelect.value;
+
+    if (!childId) {
+      throw new Error('Please load and select a child first.');
+    }
+
+    return childId;
+  }
+
+  // --------------------------------
+  // APPOINTMENTS
+  // --------------------------------
+
+  async function loadAppointments() {
+    const result = await runTest({
+      path: '/appointments?page=1&page_size=20',
+      messageId: 'appointmentMessage',
+      rawId: 'appointmentRaw',
+      successMessage: 'Appointments loaded.'
+    });
+
+    if (!result) return;
+
+    const appointments = getArray(result);
+    const list = document.getElementById('appointmentList');
+
+    list.replaceChildren();
+
+    if (!appointments.length) {
+      list.textContent = 'No appointments found.';
+      return;
+    }
+
+    appointments.forEach((appointment) => {
+      const card = document.createElement('div');
+      card.className = 'appointment';
+
+      const title = document.createElement('h3');
+      title.textContent =
+        appointment.doctor_name ||
+        appointment.doctor?.name ||
+        'Doctor appointment';
+
+      const date = document.createElement('p');
+      date.textContent =
+        'Date: ' + formatDate(appointment.starts_at);
+
+      const mode = document.createElement('p');
+      mode.textContent =
+        'Mode: ' + (appointment.mode || 'Not specified');
+
+      const reason = document.createElement('p');
+      reason.textContent =
+        'Reason: ' + (appointment.reason || 'Not specified');
+
+      const status = document.createElement('span');
+      status.className = 'status';
+      status.textContent =
+        appointment.status || 'Unknown';
+
+      card.append(title, date, mode, reason, status);
+      list.appendChild(card);
+    });
+
+    showMessage(
+      'appointmentMessage',
+      `Successfully loaded ${appointments.length} appointment(s).`
+    );
+  }
+
+  function formatDate(value) {
+    if (!value) return 'Not specified';
+
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) return value;
+
+    return date.toLocaleString();
+  }
+
+  // --------------------------------
+  // MEDICAL RECORDS
+  // --------------------------------
+
+  async function loadRecordsOverview() {
+    let childId;
+
+    try {
+      childId = getSelectedChildId();
+    } catch (error) {
+      showMessage('recordsMessage', error.message, false);
+      return;
+    }
+
+    await runTest({
+      path: `/children/${encodeURIComponent(childId)}/records/overview`,
+      messageId: 'recordsMessage',
+      rawId: 'recordsRaw',
+      successMessage: 'Medical records overview loaded.'
+    });
+  }
+
+  async function loadCheckups() {
+    let childId;
+
+    try {
+      childId = getSelectedChildId();
+    } catch (error) {
+      showMessage('recordsMessage', error.message, false);
+      return;
+    }
+
+    await runTest({
+      path: `/children/${encodeURIComponent(childId)}/checkups`,
+      messageId: 'recordsMessage',
+      rawId: 'recordsRaw',
+      successMessage: 'Checkup records loaded.'
+    });
+  }
+
+  async function loadMedicalHistory() {
+    let childId;
+
+    try {
+      childId = getSelectedChildId();
+    } catch (error) {
+      showMessage('recordsMessage', error.message, false);
+      return;
+    }
+
+    await runTest({
+      path: `/children/${encodeURIComponent(childId)}/medical-history`,
+      messageId: 'recordsMessage',
+      rawId: 'recordsRaw',
+      successMessage: 'Medical history loaded.'
+    });
+  }
+
+  // --------------------------------
+  // IMMUNIZATIONS
+  // --------------------------------
+
+  async function loadVaccineSchedule() {
+    await runTest({
+      path: '/vaccines/schedule',
+      messageId: 'immunizationMessage',
+      rawId: 'immunizationRaw',
+      successMessage: 'Vaccine schedule loaded.'
+    });
+  }
+
+  async function loadChildImmunizations() {
+    let childId;
+
+    try {
+      childId = getSelectedChildId();
+    } catch (error) {
+      showMessage('immunizationMessage', error.message, false);
+      return;
+    }
+
+    await runTest({
+      path: `/children/${encodeURIComponent(childId)}/immunizations`,
+      messageId: 'immunizationMessage',
+      rawId: 'immunizationRaw',
+      successMessage: 'Child immunization records loaded.'
+    });
+  }
+
+  // --------------------------------
+  // NOTIFICATIONS
+  // --------------------------------
+
+  async function loadNotifications() {
+    const result = await runTest({
+      path: '/notifications',
+      messageId: 'notificationMessage',
+      rawId: 'notificationRaw',
+      successMessage: 'Notifications loaded.'
+    });
+
+    if (!result) return;
+
+    loadedNotifications = getArray(result);
+
+    const list = document.getElementById('notificationList');
+    list.replaceChildren();
+
+    if (!loadedNotifications.length) {
+      list.textContent = 'No notifications found.';
+      return;
+    }
+
+    loadedNotifications.forEach((notification) => {
+      const card = document.createElement('div');
+      card.className = 'item';
+
+      const title = document.createElement('h3');
+      title.textContent =
+        notification.title || 'Notification';
+
+      const message = document.createElement('p');
+      message.textContent =
+        notification.message || notification.body || '';
+
+      const date = document.createElement('p');
+      date.textContent =
+        'Created: ' + formatDate(
+          notification.created_at || notification.createdAt
+        );
+
+      const status = document.createElement('p');
+      status.textContent =
+        notification.read_at
+          ? 'Status: Read'
+          : 'Status: Unread';
+
+      card.append(title, message, date, status);
+
+      const notificationId =
+        notification.id || notification.notification_id;
+
+      if (notificationId && !notification.read_at) {
+        const button = document.createElement('button');
+        button.className = 'read-button';
+        button.textContent = 'Mark as Read';
+
+        button.addEventListener('click', () => {
+          markNotificationRead(notificationId);
+        });
+
+        card.appendChild(button);
+      }
+
+      list.appendChild(card);
+    });
+
+    showMessage(
+      'notificationMessage',
+      `Successfully loaded ${loadedNotifications.length} notification(s).`
+    );
+  }
+
+  async function markNotificationRead(notificationId) {
+    const result = await runTest({
+      path: `/notifications/${encodeURIComponent(notificationId)}/read`,
+      method: 'POST',
+      messageId: 'notificationMessage',
+      rawId: 'notificationRaw',
+      successMessage: 'Notification marked as read.'
+    });
+
+    if (result) {
+      await loadNotifications();
+    }
+  }
+
+  // --------------------------------
+  // LOGOUT
+  // --------------------------------
+
+  document.getElementById('logoutButton')
+    .addEventListener('click', async () => {
+
+      const { error } = await supabaseClient.auth.signOut();
+
+      if (error) {
+        alert(error.message);
+        return;
+      }
+
+      dashboardSection.classList.add('hidden');
+      loginSection.classList.remove('hidden');
+
+      loginForm.reset();
+
+      loadedChildren = [];
+      loadedNotifications = [];
+
+      document.getElementById('parentName').textContent = '';
+      document.getElementById('parentResult').textContent = '';
+      document.getElementById('childrenList').textContent = '';
+      document.getElementById('appointmentList').textContent = '';
+      document.getElementById('recordsRaw').textContent = '';
+      document.getElementById('immunizationRaw').textContent = '';
+      document.getElementById('notificationList').textContent = '';
+    });
+
+  // --------------------------------
+  // RESTORE EXISTING SESSION
+  // --------------------------------
+
+  const { data: existingSession } =
+    await supabaseClient.auth.getSession();
+
+  if (existingSession.session?.user) {
+    showDashboard(existingSession.session.user);
+
+    await loadParent();
+    await loadChildren();
+    await loadAppointments();
+    await loadNotifications();
+  }
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LittleCare - Parent Dashboard Test 2</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 28px; font-family: Arial, sans-serif; background: #f3f6fb; color: #243047; }
+    main { max-width: 760px; margin: 30px auto; padding: 28px; background: white; border-radius: 16px; box-shadow: 0 8px 30px #1c315015; }
+    h1 { color: #245b8f; }
+    button { padding: 10px 16px; border: 0; border-radius: 8px; background: #2469a6; color: white; cursor: pointer; }
+    pre { padding: 16px; background: #f1f5f9; border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    #message { min-height: 24px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Parent Dashboard Test 2</h1>
+    <p id="message">Checking your parent account...</p>
+    <div id="profile"></div>
+    <button id="logoutButton" type="button">Log out</button>
+  </main>
+
+  <script type="module">
+    import { supabaseClient } from '../supabase-client.js';
+
+    const API_BASE_URL = 'https://littlecare-7mnn.onrender.com/api/v1';
+    const message = document.getElementById('message');
+    const profileBox = document.getElementById('profile');
+
+    async function loadParentProfile() {
+      try {
+        const { data: sessionData, error: sessionError } =
+          await supabaseClient.auth.getSession();
+
+        if (sessionError) throw sessionError;
+        const accessToken = sessionData.session?.access_token;
+
+        if (!accessToken) {
+          window.location.replace('./loginTest2.html');
+          return;
+        }
+
+        const response = await fetch(`${API_BASE_URL}/me`, {
+          headers: { 'Authorization': `Bearer ${accessToken}`, 'Accept': 'application/json' }
+        });
+        const result = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+          throw new Error(result?.error?.message || result?.message || `Profile request failed (HTTP ${response.status}).`);
+        }
+
+        const profile = result.data;
+        if (profile?.role !== 'parent' || profile?.status !== 'active') {
+          await supabaseClient.auth.signOut();
+          window.location.replace('./loginTest2.html');
+          return;
+        }
+
+        message.textContent = 'Parent account verified. HTTP 200';
+        profileBox.innerHTML = `
+          <h2>Welcome, ${escapeHtml(profile.first_name || '')} ${escapeHtml(profile.last_name || '')}</h2>
+          <p><strong>Email:</strong> ${escapeHtml(profile.email || '')}</p>
+          <p><strong>Role:</strong> ${escapeHtml(profile.role)}</p>
+          <p><strong>Status:</strong> ${escapeHtml(profile.status)}</p>
+          <h3>API Response</h3>
+          <pre>${escapeHtml(JSON.stringify(result, null, 2))}</pre>
+        `;
+      } catch (error) {
+        message.textContent = error.message || 'Unable to load parent profile.';
+      }
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, char => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[char]);
+    }
+
+    document.getElementById('logoutButton').addEventListener('click', async () => {
+      await supabaseClient.auth.signOut();
+      window.location.replace('./loginTest2.html');
+    });
+
+    loadParentProfile();
+  </script>
+</body>
+</html>

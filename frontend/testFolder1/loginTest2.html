@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LittleCare - Login Test 2</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; font-family: Arial, sans-serif; background: #f3f6fb; color: #243047; }
+    main { width: 100%; max-width: 420px; padding: 30px; background: white; border-radius: 16px; box-shadow: 0 8px 30px #1c315015; }
+    h1 { margin-top: 0; color: #245b8f; }
+    label { display: block; margin: 16px 0 6px; font-weight: 600; }
+    input { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 16px; }
+    button { width: 100%; margin-top: 22px; padding: 13px; border: 0; border-radius: 8px; background: #2469a6; color: white; font-size: 16px; cursor: pointer; }
+    button:disabled { opacity: .6; cursor: wait; }
+    #message { min-height: 24px; margin-top: 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .hint { color: #64748b; font-size: 13px; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>LittleCare Login Test 2</h1>
+    <p class="hint">Sign in with an existing parent or doctor account. The app checks the role from Flask before redirecting.</p>
+
+    <form id="loginForm">
+      <label for="email">Email</label>
+      <input id="email" type="email" autocomplete="username" required>
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" required>
+      <button id="loginButton" type="submit">Log in</button>
+    </form>
+
+    <p id="message" role="status"></p>
+  </main>
+
+  <script type="module">
+    import { supabaseClient } from '../supabase-client.js'; //get the supabase-client.js to connect to js files in js folder
+
+    // This is your deployed Flask API base URL.
+    const API_BASE_URL = 'https://littlecare-7mnn.onrender.com/api/v1';
+
+    const form = document.getElementById('loginForm');
+    const button = document.getElementById('loginButton');
+    const message = document.getElementById('message');
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      button.disabled = true;
+      message.textContent = 'Signing in and checking your account...';
+
+      try {
+        const email = document.getElementById('email').value.trim();
+        const password = document.getElementById('password').value;
+
+        const { data: authData, error: authError } =
+          await supabaseClient.auth.signInWithPassword({ email, password });
+
+        if (authError) throw authError;
+
+        const accessToken = authData.session?.access_token;
+        if (!accessToken) throw new Error('Login succeeded, but no access token was returned.');
+
+        const response = await fetch(`${API_BASE_URL}/me`, {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${accessToken}`,
+            'Accept': 'application/json'
+          }
+        });
+
+        const result = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+          throw new Error(result?.error?.message || result?.message || `Profile request failed (HTTP ${response.status}).`);
+        }
+
+        const profile = result.data;
+        if (!profile) throw new Error('The /me response did not contain a data object.');
+
+        if (profile.status !== 'active') {
+          throw new Error(`Your account status is "${profile.status}". An active account is required.`);
+        }
+
+        if (profile.role === 'parent') {
+          window.location.href = './parentDashboardTest2.html';
+        } else if (profile.role === 'doctor') {
+          window.location.href = './doctorDashboardTest2.html';
+        } else {
+          throw new Error(`Unsupported account role: ${profile.role || 'missing'}`);
+        }
+      } catch (error) {
+        message.textContent = error.message || 'Login failed. Please try again.';
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LittleCare - Test Login</title>
+</head>
+<body>
+  <h2>LittleCare Test Login</h2>
+
+  <form id="loginForm">
+    <label>Email:</label><br>
+    <input type="email" id="email" required><br><br>
+
+    <label>Password:</label><br>
+    <input type="password" id="password" required><br><br>
+
+    <button type="submit">Log In</button>
+  </form>
+
+  <p id="message"></p>
+
+  <script type="module">
+    import { supabaseClient } from '../supabase-client.js';
+
+    const form = document.getElementById('loginForm');
+    const message = document.getElementById('message');
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+
+      message.textContent = 'Logging in...';
+
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+
+      const { data, error } = await supabaseClient.auth.signInWithPassword({
+        email,
+        password
+    });
+
+      if (error) {
+        message.textContent = error.message;
+        return;
+      }
+
+      message.textContent = 'Login successful!';
+
+      console.log('User:', data.user);
+      console.log('Access token:', data.session.access_token);
+    });
+  </script>
+</body>
+</html>

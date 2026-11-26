@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LittleCare - Parent Appointment Test</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 980px; margin: 32px auto; padding: 0 18px; color: #202735; background: #f5f7fb; }
+    h1 { margin-bottom: 6px; }
+    .muted { color: #657084; }
+    section { background: white; padding: 20px; margin: 18px 0; border: 1px solid #e1e6ef; border-radius: 12px; }
+    label { display: block; font-weight: 600; margin: 12px 0 6px; }
+    input, select, textarea, button { box-sizing: border-box; width: 100%; padding: 10px 12px; border: 1px solid #cbd3df; border-radius: 7px; font: inherit; }
+    textarea { min-height: 85px; resize: vertical; }
+    button { cursor: pointer; background: #2457c5; color: white; border: 0; margin-top: 14px; font-weight: 600; }
+    button.secondary { background: #586579; }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .actions button { flex: 1; min-width: 150px; }
+    pre { background: #101827; color: #e5edf8; padding: 14px; border-radius: 8px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .hidden { display: none; }
+    .status { padding: 10px 12px; border-radius: 7px; background: #eef3fb; margin-top: 12px; }
+    .hint { font-size: .9rem; color: #657084; }
+    @media (max-width: 650px) { .grid { grid-template-columns: 1fr; } body { margin-top: 18px; } }
+  </style>
+</head>
+<body>
+  <h1>LittleCare Parent Appointment Test</h1>
+  <p class="muted">Test parent login, doctor search, available slots, and appointment booking.</p>
+
+  <section id="loginSection">
+    <h2>1. Parent Login</h2>
+    <label for="email">Email</label>
+    <input id="email" type="email" autocomplete="username" required>
+    <label for="password">Password</label>
+    <input id="password" type="password" autocomplete="current-password" required>
+    <button id="loginBtn">Log in as Parent</button>
+    <div id="loginStatus" class="status">Log in with a registered parent account.</div>
+  </section>
+
+  <main id="appSection" class="hidden">
+    <section>
+      <h2>2. Select Child</h2>
+      <label for="childSelect">Child</label>
+      <select id="childSelect"><option value="">Load children first</option></select>
+      <div class="actions">
+        <button id="loadChildrenBtn" class="secondary">Refresh Children</button>
+        <button id="logoutBtn" class="secondary">Log out</button>
+      </div>
+      <div id="childrenStatus" class="status"></div>
+    </section>
+
+    <section>
+      <h2>3. Find a Doctor</h2>
+      <div class="grid">
+        <div>
+          <label for="doctorQuery">Doctor name or clinic keyword</label>
+          <input id="doctorQuery" type="text" placeholder="e.g. Santos or clinic name">
+        </div>
+        <div>
+          <label for="specialtySelect">Specialty (optional)</label>
+          <select id="specialtySelect"><option value="">All specialties</option></select>
+        </div>
+      </div>
+      <button id="searchDoctorsBtn">Search Doctors</button>
+      <label for="doctorSelect">Search results</label>
+      <select id="doctorSelect"><option value="">Search for a doctor first</option></select>
+      <div id="doctorStatus" class="status"></div>
+      <pre id="doctorDetails" class="hidden"></pre>
+    </section>
+
+    <section>
+      <h2>4. Check Doctor Availability</h2>
+      <p class="hint">Choose a date range to retrieve the selected doctor's available slots.</p>
+      <div class="grid">
+        <div><label for="fromDate">From</label><input id="fromDate" type="date"></div>
+        <div><label for="toDate">To</label><input id="toDate" type="date"></div>
+      </div>
+      <button id="availabilityBtn">Check Available Slots</button>
+      <label for="slotSelect">Available appointment slots</label>
+      <select id="slotSelect"><option value="">Check availability first</option></select>
+      <div id="availabilityStatus" class="status"></div>
+      <pre id="availabilityRaw" class="hidden"></pre>
+      <p class="hint">If the returned slot format is not recognized, the raw API response is shown below. You can enter the start date/time manually in the booking section.</p>
+    </section>
+
+    <section>
+      <h2>5. Book Appointment</h2>
+      <div class="grid">
+        <div>
+          <label for="startsAt">Appointment date and time</label>
+          <input id="startsAt" type="datetime-local">
+          <p class="hint">Select a slot above to fill this automatically, or enter a date/time manually.</p>
+        </div>
+        <div>
+          <label for="mode">Consultation mode</label>
+          <select id="mode">
+            <option value="in_clinic">In clinic</option>
+            <option value="video">Video consultation</option>
+          </select>
+        </div>
+      </div>
+      <label for="reason">Reason for appointment</label>
+      <textarea id="reason" placeholder="Describe the reason for this appointment" required></textarea>
+      <label for="parentNotes">Additional notes (optional)</label>
+      <textarea id="parentNotes" placeholder="Any additional information for the doctor"></textarea>
+      <button id="bookBtn">Submit Appointment Request</button>
+      <div id="bookingStatus" class="status"></div>
+      <h3>Booking API Response</h3>
+      <pre id="bookingResponse">No appointment request submitted yet.</pre>
+    </section>
+
+    <section>
+      <h2>6. Verify Appointment in Parent List</h2>
+      <button id="refreshAppointmentsBtn" class="secondary">Load My Appointments</button>
+      <div id="appointmentsStatus" class="status"></div>
+      <pre id="appointmentsResponse">No appointments loaded yet.</pre>
+    </section>
+  </main>
+
+  <script type="module">
+    import { supabaseClient } from '../supabase-client.js';
+    import { setSupabaseClient, login, logout } from '../js/auth.js';
+    import { listChildren } from '../js/parent/children.js';
+    import {
+      searchDoctors, listSpecialties, getDoctorAvailability,
+      bookAppointment, listAppointments
+    } from '../js/parent/appointments.js';
+
+    setSupabaseClient(supabaseClient);
+
+    const $ = (id) => document.getElementById(id);
+    let doctors = [];
+    let children = [];
+    let availableSlots = [];
+
+    function show(id, message) { $(id).textContent = message; }
+    function showJson(id, value) {
+      $(id).textContent = JSON.stringify(value, null, 2);
+      $(id).classList.remove('hidden');
+    }
+    function unwrapArray(value) {
+      if (Array.isArray(value)) return value;
+      if (!value || typeof value !== 'object') return [];
+      for (const key of ['items', 'data', 'results', 'doctors', 'children', 'slots', 'availability']) {
+        if (Array.isArray(value[key])) return value[key];
+      }
+      return [];
+    }
+    function getDoctorId(doctor) {
+      return doctor?.doctor_id ?? doctor?.id ?? doctor?.user_id ?? doctor?.profile_id ?? '';
+    }
+    function getDoctorLabel(doctor) {
+      return doctor?.full_name ?? doctor?.name ??
+        [doctor?.first_name, doctor?.last_name].filter(Boolean).join(' ') ??
+        doctor?.clinic_name ?? 'Doctor';
+    }
+    function getChildId(child) {
+      return child?.child_id ?? child?.id ?? '';
+    }
+    function getChildLabel(child) {
+      return child?.child_name ?? child?.full_name ??
+        [child?.first_name, child?.last_name].filter(Boolean).join(' ') ?? 'Child';
+    }
+    function getSlotStart(slot) {
+      if (typeof slot === 'string') return slot;
+      return slot?.starts_at ?? slot?.start_at ?? slot?.startsAt ??
+        slot?.start_time ?? slot?.start ?? slot?.datetime ?? slot?.slot_start ?? '';
+    }
+    function toLocalDateTime(value) {
+      const d = new Date(value);
+      if (Number.isNaN(d.getTime())) return '';
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    async function loadChildren() {
+      show('childrenStatus', 'Loading children...');
+      try {
+        children = unwrapArray(await listChildren());
+        $('childSelect').innerHTML = '<option value="">Select a child</option>';
+        children.forEach(child => {
+          const id = getChildId(child);
+          if (!id) return;
+          const option = document.createElement('option');
+          option.value = id;
+          option.textContent = getChildLabel(child);
+          $('childSelect').appendChild(option);
+        });
+        show('childrenStatus', `${children.length} child record(s) loaded.`);
+      } catch (error) {
+        show('childrenStatus', `Could not load children: ${error.message}`);
+      }
+    }
+
+    async function loadSpecialties() {
+      try {
+        const specialties = unwrapArray(await listSpecialties());
+        specialties.forEach(s => {
+          const id = s?.id ?? s?.specialty_id;
+          if (id == null) return;
+          const option = document.createElement('option');
+          option.value = id;
+          option.textContent = s?.name ?? `Specialty ${id}`;
+          $('specialtySelect').appendChild(option);
+        });
+      } catch (error) {
+        show('doctorStatus', `Could not load specialties: ${error.message}`);
+      }
+    }
+
+    $('loginBtn').addEventListener('click', async () => {
+      $('loginBtn').disabled = true;
+      show('loginStatus', 'Logging in...');
+      try {
+        const result = await login({ email: $('email').value.trim(), password: $('password').value });
+        if (result?.role !== 'parent') {
+          await logout();
+          throw new Error(`This account has role "${result?.role ?? 'unknown'}". Please use a parent account.`);
+        }
+        $('loginSection').classList.add('hidden');
+        $('appSection').classList.remove('hidden');
+        show('loginStatus', 'Parent login successful.');
+        await Promise.all([loadChildren(), loadSpecialties()]);
+      } catch (error) {
+        show('loginStatus', `Login failed: ${error.message}`);
+      } finally {
+        $('loginBtn').disabled = false;
+      }
+    });
+
+    $('loadChildrenBtn').addEventListener('click', loadChildren);
+    $('logoutBtn').addEventListener('click', async () => {
+      try {
+        await logout();
+        $('appSection').classList.add('hidden');
+        $('loginSection').classList.remove('hidden');
+        show('loginStatus', 'Logged out.');
+      } catch (error) {
+        show('loginStatus', `Logout error: ${error.message}`);
+      }
+    });
+
+    $('searchDoctorsBtn').addEventListener('click', async () => {
+      $('searchDoctorsBtn').disabled = true;
+      show('doctorStatus', 'Searching the public doctor directory...');
+      try {
+        const result = await searchDoctors({
+          q: $('doctorQuery').value.trim() || null,
+          specialtyId: $('specialtySelect').value || null,
+          page: 1,
+          pageSize: 50
+        });
+        doctors = unwrapArray(result);
+        $('doctorSelect').innerHTML = '<option value="">Select a doctor</option>';
+        doctors.forEach(doctor => {
+          const id = getDoctorId(doctor);
+          if (!id) return;
+          const option = document.createElement('option');
+          option.value = id;
+          option.textContent = getDoctorLabel(doctor);
+          $('doctorSelect').appendChild(option);
+        });
+        show('doctorStatus', `${doctors.length} doctor record(s) returned. Select a doctor.`);
+        if (doctors.length) showJson('doctorDetails', doctors);
+        else { $('doctorDetails').classList.add('hidden'); showJson('doctorDetails', result); }
+      } catch (error) {
+        show('doctorStatus', `Doctor search failed: ${error.message}`);
+      } finally {
+        $('searchDoctorsBtn').disabled = false;
+      }
+    });
+
+    $('doctorSelect').addEventListener('change', () => {
+      const doctor = doctors.find(d => String(getDoctorId(d)) === $('doctorSelect').value);
+      if (doctor) showJson('doctorDetails', doctor);
+    });
+
+    $('availabilityBtn').addEventListener('click', async () => {
+      const doctorId = $('doctorSelect').value;
+      const from = $('fromDate').value;
+      const to = $('toDate').value;
+      if (!doctorId || !from || !to) {
+        show('availabilityStatus', 'Select a doctor and both date fields first.');
+        return;
+      }
+      $('availabilityBtn').disabled = true;
+      show('availabilityStatus', 'Checking availability...');
+      try {
+        const result = await getDoctorAvailability(doctorId, from, to);
+        availableSlots = unwrapArray(result?.slots ? result : result);
+        if (!availableSlots.length && Array.isArray(result?.slots)) availableSlots = result.slots;
+        $('slotSelect').innerHTML = '<option value="">Select an available slot</option>';
+        availableSlots.forEach((slot, index) => {
+          const start = getSlotStart(slot);
+          const option = document.createElement('option');
+          option.value = start || `__slot_${index}`;
+          option.textContent = start ? new Date(start).toLocaleString() : `Slot ${index + 1} (see raw response)`;
+          $('slotSelect').appendChild(option);
+        });
+        show('availabilityStatus', `${availableSlots.length} slot(s) returned. Choose one if available.`);
+        showJson('availabilityRaw', result);
+      } catch (error) {
+        show('availabilityStatus', `Availability lookup failed: ${error.message}`);
+      } finally {
+        $('availabilityBtn').disabled = false;
+      }
+    });
+
+    $('slotSelect').addEventListener('change', () => {
+      const value = $('slotSelect').value;
+      if (!value || value.startsWith('__slot_')) return;
+      $('startsAt').value = toLocalDateTime(value);
+    });
+
+    $('bookBtn').addEventListener('click', async () => {
+      const doctorId = $('doctorSelect').value;
+      const childId = $('childSelect').value;
+      const localStart = $('startsAt').value;
+      const reason = $('reason').value.trim();
+      if (!doctorId || !childId || !localStart || !reason) {
+        show('bookingStatus', 'Please select a child and doctor, enter the appointment date/time, and provide a reason.');
+        return;
+      }
+      $('bookBtn').disabled = true;
+      show('bookingStatus', 'Submitting appointment request...');
+      $('bookingResponse').textContent = 'Waiting for API response...';
+      try {
+        const startsAt = new Date(localStart).toISOString();
+        const result = await bookAppointment({
+          doctorId,
+          childId,
+          startsAt,
+          mode: $('mode').value,
+          reason,
+          parentNotes: $('parentNotes').value.trim() || null
+        });
+        show('bookingStatus', 'Appointment request submitted. Review the response below.');
+        showJson('bookingResponse', result);
+      } catch (error) {
+        show('bookingStatus', `Appointment request failed: ${error.message}`);
+        $('bookingResponse').textContent = error.stack || error.message;
+      } finally {
+        $('bookBtn').disabled = false;
+      }
+    });
+
+    $('refreshAppointmentsBtn').addEventListener('click', async () => {
+      show('appointmentsStatus', 'Loading parent appointments...');
+      try {
+        const result = await listAppointments({ page: 1, pageSize: 50 });
+        show('appointmentsStatus', 'Appointments loaded.');
+        showJson('appointmentsResponse', result);
+      } catch (error) {
+        show('appointmentsStatus', `Could not load appointments: ${error.message}`);
+      }
+    });
+
+    const today = new Date();
+    const dateString = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    $('fromDate').value = dateString(today);
+    const week = new Date(today); week.setDate(week.getDate() + 7);
+    $('toDate').value = dateString(week);
+    $('fromDate').min = dateString(today);
+    $('toDate').min = dateString(today);
+  </script>
+</body>
+</html>

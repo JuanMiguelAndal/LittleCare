@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LittleCare - Doctor Dashboard Test 2</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Arial, sans-serif; background: #f3f6fb; color: #243047; }
+    header { padding: 22px 28px; background: #245b8f; color: white; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+    header h1 { margin: 0; font-size: 22px; }
+    header p { margin: 6px 0 0; opacity: .9; }
+    main { max-width: 1150px; margin: 24px auto; padding: 0 18px 40px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .card, section { background: white; border-radius: 12px; padding: 20px; box-shadow: 0 4px 18px #1c315010; }
+    section { margin-bottom: 18px; }
+    h2 { margin: 0 0 14px; font-size: 19px; color: #245b8f; }
+    h3 { margin: 18px 0 8px; font-size: 16px; }
+    .stat { font-size: 28px; font-weight: 700; margin-top: 8px; }
+    .muted { color: #64748b; font-size: 13px; }
+    label { display: block; margin: 10px 0 5px; font-size: 13px; font-weight: 700; }
+    input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 7px; font: inherit; background: white; }
+    textarea { min-height: 76px; resize: vertical; }
+    button { padding: 9px 13px; border: 0; border-radius: 7px; background: #2469a6; color: white; cursor: pointer; margin: 5px 5px 5px 0; }
+    button.secondary { background: #64748b; }
+    button.danger { background: #b45353; }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+    .row { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; }
+    .row > div { flex: 1; min-width: 150px; }
+    .item { border: 1px solid #e2e8f0; border-radius: 9px; padding: 13px; margin: 10px 0; }
+    .item strong { color: #1e3a5f; }
+    .actions { margin-top: 8px; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #f1f5f9; padding: 12px; border-radius: 8px; max-height: 360px; overflow: auto; font-size: 12px; }
+    .message { min-height: 18px; margin: 8px 0; font-size: 13px; color: #475569; white-space: pre-wrap; }
+    .error { color: #b91c1c; }
+    .success { color: #166534; }
+    .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+    .hidden { display: none; }
+    @media (max-width: 600px) { header { padding: 18px; } main { padding: 0 12px 28px; } section, .card { padding: 15px; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>LittleCare Doctor Portal — Test 2</h1>
+      <p id="doctorHeading">Verifying doctor account...</p>
+    </div>
+    <button id="logoutButton" class="secondary" type="button">Log out</button>
+  </header>
+
+  <main id="app" class="hidden">
+    <div class="grid">
+      <div class="card"><div class="muted">Total patients</div><div class="stat" id="patientCount">—</div></div>
+      <div class="card"><div class="muted">Appointments loaded</div><div class="stat" id="appointmentCount">—</div></div>
+      <div class="card"><div class="muted">Pending appointments</div><div class="stat" id="pendingCount">—</div></div>
+      <div class="card"><div class="muted">Doctor account</div><div class="stat" style="font-size:18px" id="accountStatus">Active</div></div>
+    </div>
+
+    <section>
+      <h2>Dashboard Overview</h2>
+      <p class="message" id="dashboardMessage">Loading doctor dashboard...</p>
+      <pre id="dashboardResult">No response yet.</pre>
+      <button type="button" id="refreshDashboard">Refresh dashboard</button>
+    </section>
+
+    <section>
+      <h2>Appointments</h2>
+      <div class="row">
+        <div>
+          <label for="appointmentStatus">Filter by status</label>
+          <select id="appointmentStatus">
+            <option value="">All statuses</option>
+            <option value="pending">Pending</option>
+            <option value="confirmed">Confirmed</option>
+            <option value="declined">Declined</option>
+            <option value="in_progress">In progress</option>
+            <option value="completed">Completed</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+        </div>
+        <div>
+          <label for="appointmentPage">Page</label>
+          <input id="appointmentPage" type="number" min="1" value="1">
+        </div>
+        <div><button type="button" id="loadAppointments">Load appointments</button></div>
+      </div>
+      <p class="message" id="appointmentsMessage"></p>
+      <div id="appointmentsList">No appointments loaded yet.</div>
+      <h3>Selected appointment details</h3>
+      <p class="message" id="appointmentDetailMessage"></p>
+      <pre id="appointmentDetail">Select an appointment to view its details.</pre>
+    </section>
+
+    <section>
+      <h2>Consultation Notes</h2>
+      <p class="muted">Load an appointment first. Notes are saved against the selected appointment.</p>
+      <div class="two-col">
+        <div>
+          <label for="noteDiagnosis">Diagnosis</label>
+          <textarea id="noteDiagnosis"></textarea>
+          <label for="noteRecommendations">Recommendations</label>
+          <textarea id="noteRecommendations"></textarea>
+        </div>
+        <div>
+          <label for="noteSubjective">Subjective</label>
+          <textarea id="noteSubjective"></textarea>
+          <label for="noteObjective">Objective</label>
+          <textarea id="noteObjective"></textarea>
+          <label for="notePrivate">Private notes (doctor only)</label>
+          <textarea id="notePrivate"></textarea>
+        </div>
+      </div>
+      <div class="row">
+        <div><label for="noteFollowup">Follow-up date</label><input id="noteFollowup" type="date"></div>
+        <div><button type="button" id="loadNotes">Load notes</button><button type="button" id="saveNotes">Save draft</button><button type="button" id="finalizeNotes" class="danger">Finalize notes</button></div>
+      </div>
+      <p class="message" id="notesMessage"></p>
+      <pre id="notesResult">No notes response yet.</pre>
+    </section>
+
+    <section>
+      <h2>Record Growth During Consultation</h2>
+      <p class="muted">Requires a selected appointment with an associated child.</p>
+      <div class="row">
+        <div><label for="growthDate">Measured on</label><input id="growthDate" type="date"></div>
+        <div><label for="growthWeight">Weight (kg)</label><input id="growthWeight" type="number" step="0.01"></div>
+        <div><label for="growthLength">Length (cm)</label><input id="growthLength" type="number" step="0.1"></div>
+        <div><label for="growthHead">Head circumference (cm)</label><input id="growthHead" type="number" step="0.1"></div>
+      </div>
+      <label for="growthNotes">Notes</label><textarea id="growthNotes"></textarea>
+      <button type="button" id="saveGrowth">Record growth measurement</button>
+      <p class="message" id="growthMessage"></p>
+      <pre id="growthResult">No growth response yet.</pre>
+    </section>
+
+    <section>
+      <h2>Record Vaccine During Consultation</h2>
+      <div class="row">
+        <div><label for="vaccineId">Vaccine ID</label><input id="vaccineId" type="number" min="1"></div>
+        <div><label for="vaccineDose">Dose number</label><input id="vaccineDose" type="number" min="1"></div>
+        <div><label for="vaccineDate">Administered on</label><input id="vaccineDate" type="date"></div>
+        <div><label for="vaccineLot">Lot number</label><input id="vaccineLot"></div>
+      </div>
+      <button type="button" id="saveVaccine">Record vaccine dose</button>
+      <p class="message" id="vaccineMessage"></p>
+      <pre id="vaccineResult">No vaccine response yet.</pre>
+    </section>
+
+    <section>
+      <h2>Patients</h2>
+      <div class="row">
+        <div><label for="patientSearch">Search patients</label><input id="patientSearch" placeholder="Search by name"></div>
+        <div><label for="patientAgeGroup">Age group</label><select id="patientAgeGroup"><option value="">All ages</option><option value="infant">Infant</option><option value="toddler">Toddler</option><option value="preschool">Preschool</option><option value="school_age">School age</option><option value="adolescent">Adolescent</option></select></div>
+        <div><button type="button" id="loadPatients">Load patients</button></div>
+      </div>
+      <p class="message" id="patientsMessage"></p>
+      <div id="patientsList">No patients loaded yet.</div>
+      <h3>Selected patient</h3>
+      <pre id="patientDetail">Select a patient to inspect the returned record.</pre>
+    </section>
+
+    <section>
+      <h2>Schedule and Availability</h2>
+      <div class="row">
+        <div><label for="scheduleFrom">From</label><input id="scheduleFrom" type="date"></div>
+        <div><label for="scheduleTo">To</label><input id="scheduleTo" type="date"></div>
+        <div><button type="button" id="loadSchedule">Load availability</button></div>
+      </div>
+      <p class="message" id="scheduleMessage"></p>
+      <pre id="scheduleResult">No schedule response yet.</pre>
+    </section>
+
+    <section>
+      <h2>Doctor Profile</h2>
+      <div class="two-col">
+        <div>
+          <label for="firstName">First name</label><input id="firstName">
+          <label for="lastName">Last name</label><input id="lastName">
+        </div>
+        <div>
+          <label for="mobile">Mobile</label><input id="mobile">
+          <label for="avatarPath">Avatar path</label><input id="avatarPath">
+        </div>
+      </div>
+      <button type="button" id="saveProfile">Update profile</button>
+      <p class="message" id="profileMessage"></p>
+      <pre id="profileResult">No profile response yet.</pre>
+    </section>
+  </main>
+
+  <script type="module">
+    import { supabaseClient } from '../supabase-client.js'; //get the supabase-client.js to connect to js files in js folder
+    import '../js/session.js'; //connect to session.js from js folder
+    import {
+      listDoctorAppointments,
+      getDoctorAppointmentDetail,
+      approveAppointment,
+      declineAppointment
+    } from '../js/doctor/appointments.js';
+    import {
+      startConsultation,
+      completeConsultation,
+      recordConsultationGrowth,
+      recordConsultationVaccine
+    } from '../js/doctor/consultations.js';
+    import {
+      getDoctorSchedule,
+      getDoctorAvailability
+    } from '../js/doctor/schedule.js';
+
+    const API_BASE_URL = 'https://littlecare-7mnn.onrender.com/api/v1';
+    const $ = (id) => document.getElementById(id);
+    let accessToken = null;
+    let selectedAppointment = null;
+    let selectedPatient = null;
+    let currentProfile = null;
+
+    function setMessage(id, text, type = '') {
+      const el = $(id);
+      el.textContent = text || '';
+      el.className = `message ${type}`;
+    }
+    function showJson(id, value) {
+      $(id).textContent = JSON.stringify(value, null, 2);
+    }
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[c]);
+    }
+    async function apiRequest(path, method = 'GET', body = undefined) {
+      const response = await fetch(`${API_BASE_URL}${path}`, {
+        method,
+        headers: {
+          'Authorization': `Bearer ${accessToken}`,
+          'Accept': 'application/json',
+          ...(body !== undefined ? { 'Content-Type': 'application/json' } : {})
+        },
+        ...(body !== undefined ? { body: JSON.stringify(body) } : {})
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(result?.error?.message || result?.message || `HTTP ${response.status}`);
+      }
+      return result;
+    }
+    function unwrap(value) {
+      return value?.data ?? value;
+    }
+    function getItems(value) {
+      const data = unwrap(value);
+      if (Array.isArray(data)) return data;
+      if (Array.isArray(data?.items)) return data.items;
+      if (Array.isArray(data?.appointments)) return data.appointments;
+      if (Array.isArray(data?.patients)) return data.patients;
+      return [];
+    }
+    function getAppointmentId(item) {
+      return item?.id || item?.appointment_id || item?.appointment?.id;
+    }
+    function getChildId(item) {
+      return item?.child_id || item?.child?.id || item?.patient?.child_id || item?.patient?.id;
+    }
+
+    async function getProfile() {
+      const result = await apiRequest('/me');
+      return unwrap(result);
+    }
+
+    async function initialize() {
+      try {
+        const { data, error } = await supabaseClient.auth.getSession();
+        if (error) throw error;
+        accessToken = data.session?.access_token;
+        if (!accessToken) {
+          window.location.replace('./loginTest2.html');
+          return;
+        }
+        currentProfile = await getProfile();
+        if (currentProfile?.role !== 'doctor' || currentProfile?.status !== 'active') {
+          await supabaseClient.auth.signOut();
+          window.location.replace('./loginTest2.html');
+          return;
+        }
+        $('doctorHeading').textContent = `Welcome, Dr. ${currentProfile.first_name || ''} ${currentProfile.last_name || ''} · ${currentProfile.email || ''}`;
+        $('app').classList.remove('hidden');
+        $('firstName').value = currentProfile.first_name || '';
+        $('lastName').value = currentProfile.last_name || '';
+        $('mobile').value = currentProfile.mobile || '';
+        $('avatarPath').value = currentProfile.avatar_path || '';
+        await Promise.allSettled([loadDashboard(), loadAppointments(), loadPatients()]);
+      } catch (error) {
+        $('doctorHeading').textContent = `Unable to load doctor account: ${error.message}`;
+      }
+    }
+
+    async function loadDashboard() {
+      setMessage('dashboardMessage', 'Loading dashboard...');
+      try {
+        const result = await apiRequest('/doctor/dashboard');
+        showJson('dashboardResult', result);
+        setMessage('dashboardMessage', 'Dashboard loaded successfully.', 'success');
+      } catch (error) {
+        setMessage('dashboardMessage', `Dashboard request failed: ${error.message}`, 'error');
+        showJson('dashboardResult', { error: error.message });
+      }
+    }
+
+    async function loadAppointments() {
+      setMessage('appointmentsMessage', 'Loading appointments...');
+      try {
+        const status = $('appointmentStatus').value || null;
+        const page = Math.max(1, Number($('appointmentPage').value) || 1);
+        const result = await listDoctorAppointments({ status, page, pageSize: 20 });
+        const items = getItems(result);
+        $('appointmentCount').textContent = items.length;
+        const pending = items.filter(x => x.status === 'pending').length;
+        $('pendingCount').textContent = pending;
+        $('appointmentsList').innerHTML = items.length ? items.map(item => {
+          const id = getAppointmentId(item);
+          const child = item.child_name || item.child?.name || item.patient_name || 'Child/patient';
+          const doctorDate = item.starts_at || item.appointment_date || item.date || '';
+          const statusText = item.status || 'unknown';
+          return `<article class="item">
+            <strong>${escapeHtml(child)}</strong>
+            <div class="muted">${escapeHtml(doctorDate)} · ${escapeHtml(statusText)}</div>
+            <div class="muted">Appointment ID: ${escapeHtml(id || 'Not supplied')}</div>
+            <div class="actions">
+              <button data-action="detail" data-id="${escapeHtml(id)}">Details</button>
+              ${statusText === 'pending' ? `<button data-action="approve" data-id="${escapeHtml(id)}">Approve</button><button class="danger" data-action="decline" data-id="${escapeHtml(id)}">Decline</button>` : ''}
+              ${statusText === 'confirmed' ? `<button data-action="start" data-id="${escapeHtml(id)}">Start consultation</button>` : ''}
+              ${statusText === 'in_progress' ? `<button data-action="complete" data-id="${escapeHtml(id)}">Complete consultation</button>` : ''}
+            </div>
+          </article>`;
+        }).join('') : '<p>No appointments found for this filter.</p>';
+        setMessage('appointmentsMessage', `Loaded ${items.length} appointment(s).`, 'success');
+      } catch (error) {
+        setMessage('appointmentsMessage', `Could not load appointments: ${error.message}`, 'error');
+        $('appointmentsList').textContent = 'Appointment list unavailable.';
+      }
+    }
+
+    async function appointmentAction(action, id) {
+      try {
+        if (!id) throw new Error('Appointment ID is missing.');
+        let result;
+        if (action === 'detail') {
+          result = await getDoctorAppointmentDetail(id);
+          selectedAppointment = unwrap(result);
+          showJson('appointmentDetail', result);
+          setMessage('appointmentDetailMessage', 'Appointment details loaded.', 'success');
+          return;
+        }
+        if (action === 'approve') result = await approveAppointment(id);
+        if (action === 'decline') {
+          const reason = prompt('Enter a reason for declining this appointment:');
+          if (reason === null) return;
+          if (!reason.trim()) throw new Error('A decline reason is required.');
+          result = await declineAppointment(id, reason);
+        }
+        if (action === 'start') result = await startConsultation(id);
+        if (action === 'complete') result = await completeConsultation(id);
+        showJson('appointmentDetail', result);
+        selectedAppointment = unwrap(result);
+        setMessage('appointmentDetailMessage', `${action} completed successfully.`, 'success');
+        await loadAppointments();
+      } catch (error) {
+        setMessage('appointmentDetailMessage', `${action} failed: ${error.message}`, 'error');
+      }
+    }
+
+    $('appointmentsList').addEventListener('click', async (event) => {
+      const button = event.target.closest('button[data-action]');
+      if (!button) return;
+      await appointmentAction(button.dataset.action, button.dataset.id);
+    });
+
+    async function loadNotes() {
+      if (!selectedAppointment?.id) throw new Error('Load an appointment detail first.');
+      const result = await apiRequest(`/appointments/${encodeURIComponent(selectedAppointment.id)}/notes`);
+      const notes = unwrap(result) || {};
+      $('noteDiagnosis').value = notes.diagnosis || '';
+      $('noteRecommendations').value = notes.recommendations || '';
+      $('noteSubjective').value = notes.subjective || '';
+      $('noteObjective').value = notes.objective || '';
+      $('notePrivate').value = notes.private_notes || '';
+      $('noteFollowup').value = notes.follow_up_date || '';
+      showJson('notesResult', result);
+      setMessage('notesMessage', 'Notes loaded.', 'success');
+    }
+    async function saveNotes(finalize = false) {
+      if (!selectedAppointment?.id) throw new Error('Load an appointment detail first.');
+      const payload = {
+        diagnosis: $('noteDiagnosis').value.trim(),
+        recommendations: $('noteRecommendations').value.trim(),
+        subjective: $('noteSubjective').value.trim(),
+        objective: $('noteObjective').value.trim(),
+        private_notes: $('notePrivate').value.trim(),
+        follow_up_date: $('noteFollowup').value || null
+      };
+      if (!payload.diagnosis || !payload.recommendations) {
+        throw new Error('Diagnosis and recommendations are required.');
+      }
+      const saved = await apiRequest(`/appointments/${encodeURIComponent(selectedAppointment.id)}/notes`, 'PUT', payload);
+      let result = saved;
+      if (finalize) {
+        result = await apiRequest(`/appointments/${encodeURIComponent(selectedAppointment.id)}/notes/finalize`, 'POST', {});
+      }
+      showJson('notesResult', result);
+      setMessage('notesMessage', finalize ? 'Consultation notes finalized.' : 'Draft saved successfully.', 'success');
+    }
+    $('loadNotes').addEventListener('click', async () => {
+      try { await loadNotes(); } catch (e) { setMessage('notesMessage', e.message, 'error'); }
+    });
+    $('saveNotes').addEventListener('click', async () => {
+      try { await saveNotes(false); } catch (e) { setMessage('notesMessage', e.message, 'error'); }
+    });
+    $('finalizeNotes').addEventListener('click', async () => {
+      if (!confirm('Finalize these consultation notes?')) return;
+      try { await saveNotes(true); } catch (e) { setMessage('notesMessage', e.message, 'error'); }
+    });
+
+    $('saveGrowth').addEventListener('click', async () => {
+      try {
+        const childId = getChildId(selectedAppointment);
+        const appointmentId = getAppointmentId(selectedAppointment);
+        if (!childId || !appointmentId) throw new Error('The selected appointment response must include child_id and appointment id. Open appointment details first.');
+        const metrics = {
+          measuredOn: $('growthDate').value || undefined,
+          weightKg: $('growthWeight').value === '' ? null : $('growthWeight').value,
+          lengthCm: $('growthLength').value === '' ? null : $('growthLength').value,
+          headCircCm: $('growthHead').value === '' ? null : $('growthHead').value,
+          notes: $('growthNotes').value
+        };
+        const result = await recordConsultationGrowth(childId, appointmentId, metrics);
+        showJson('growthResult', result);
+        setMessage('growthMessage', 'Growth measurement recorded.', 'success');
+      } catch (error) { setMessage('growthMessage', error.message, 'error'); }
+    });
+
+    $('saveVaccine').addEventListener('click', async () => {
+      try {
+        const childId = getChildId(selectedAppointment);
+        const appointmentId = getAppointmentId(selectedAppointment);
+        if (!childId || !appointmentId) throw new Error('Open appointment details first; the appointment must include child_id.');
+        const vaccineId = $('vaccineId').value;
+        const doseNumber = $('vaccineDose').value;
+        if (!vaccineId || !doseNumber) throw new Error('Vaccine ID and dose number are required.');
+        const result = await recordConsultationVaccine(childId, appointmentId, {
+          vaccineId, doseNumber,
+          administeredOn: $('vaccineDate').value || undefined,
+          lotNumber: $('vaccineLot').value
+        });
+        showJson('vaccineResult', result);
+        setMessage('vaccineMessage', 'Vaccine dose recorded.', 'success');
+      } catch (error) { setMessage('vaccineMessage', error.message, 'error'); }
+    });
+
+    async function loadPatients() {
+      setMessage('patientsMessage', 'Loading assigned patients...');
+      try {
+        // The backend applies authorization; age-group filtering is applied client-side.
+        const query = new URLSearchParams({ page: '1', page_size: '50' });
+        const result = await apiRequest(`/patients?${query.toString()}`);
+        let patients = getItems(result);
+        const search = $('patientSearch').value.trim().toLowerCase();
+        if (search) patients = patients.filter(p => `${p.first_name || ''} ${p.last_name || ''} ${p.child_name || ''}`.toLowerCase().includes(search));
+        const ageGroup = $('patientAgeGroup').value;
+        if (ageGroup) patients = patients.filter(p => (p.age_group || '').toLowerCase() === ageGroup);
+        $('patientCount').textContent = patients.length;
+        $('patientsList').innerHTML = patients.length ? patients.map(p => {
+          const id = p.child_id || p.id || p.child?.id;
+          const name = p.child_name || p.name || `${p.first_name || ''} ${p.last_name || ''}`.trim() || 'Patient';
+          return `<article class="item"><strong>${escapeHtml(name)}</strong><div class="muted">Patient/child ID: ${escapeHtml(id || 'Not supplied')}</div><button data-patient-id="${escapeHtml(id)}">View patient</button></article>`;
+        }).join('') : '<p>No assigned patients found.</p>';
+        setMessage('patientsMessage', `Loaded ${patients.length} patient(s) from the current result page.`, 'success');
+      } catch (error) {
+        setMessage('patientsMessage', `Could not load patients: ${error.message}`, 'error');
+        $('patientsList').textContent = 'Patient list unavailable.';
+      }
+    }
+    $('patientsList').addEventListener('click', async (event) => {
+      const button = event.target.closest('button[data-patient-id]');
+      if (!button) return;
+      try {
+        const result = await apiRequest(`/patients/${encodeURIComponent(button.dataset.patientId)}`);
+        selectedPatient = unwrap(result);
+        showJson('patientDetail', result);
+      } catch (error) { showJson('patientDetail', { error: error.message }); }
+    });
+
+    $('loadSchedule').addEventListener('click', async () => {
+      try {
+        const from = $('scheduleFrom').value;
+        const to = $('scheduleTo').value;
+        const doctorId = currentProfile?.id;
+
+        if (!doctorId) throw new Error('Doctor ID is missing from the loaded profile.');
+        if (!from || !to) throw new Error('Choose both From and To dates.');
+        if (to < from) throw new Error('To date must be on or after From date.');
+
+        const result = await getDoctorAvailability(doctorId, from, to);
+        showJson('scheduleResult', result);
+        setMessage('scheduleMessage', 'Doctor availability loaded successfully.', 'success');
+      } catch (error) {
+        showJson('scheduleResult', { error: error.message });
+        setMessage('scheduleMessage', error.message, 'error');
+      }
+    });
+
+    $('saveProfile').addEventListener('click', async () => {
+      try {
+        const payload = {
+          first_name: $('firstName').value.trim(),
+          last_name: $('lastName').value.trim(),
+          mobile: $('mobile').value.trim(),
+          avatar_path: $('avatarPath').value.trim()
+        };
+        if (!payload.first_name || !payload.last_name) throw new Error('First name and last name are required.');
+        const result = await apiRequest('/me', 'PATCH', payload);
+        showJson('profileResult', result);
+        setMessage('profileMessage', 'Profile updated successfully.', 'success');
+      } catch (error) {
+        showJson('profileResult', { error: error.message });
+        setMessage('profileMessage', error.message, 'error');
+      }
+    });
+
+    $('loadAppointments').addEventListener('click', loadAppointments);
+    $('refreshDashboard').addEventListener('click', loadDashboard);
+    $('loadPatients').addEventListener('click', loadPatients);
+    $('logoutButton').addEventListener('click', async () => {
+      await supabaseClient.auth.signOut();
+      window.location.replace('./loginTest2.html');
+    });
+
+    initialize();
+  </script>
+</body>
+</html>

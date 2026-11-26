@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LittleCare — Sign-up Test</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 680px; margin: 32px auto; padding: 0 16px; color: #243044; }
+    h1 { margin-bottom: 6px; }
+    .muted { color: #667085; font-size: 14px; }
+    form { border: 1px solid #d9e0e8; border-radius: 12px; padding: 20px; margin-top: 20px; }
+    label { display: block; margin: 14px 0 6px; font-weight: 600; }
+    input, select { box-sizing: border-box; width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 7px; font: inherit; }
+    .check { display: flex; gap: 9px; align-items: flex-start; font-weight: 400; }
+    .check input { width: auto; margin-top: 3px; }
+    button { margin-top: 18px; padding: 11px 18px; border: 0; border-radius: 7px; background: #176b87; color: white; font-weight: 700; cursor: pointer; }
+    button:disabled { opacity: .6; cursor: wait; }
+    #result { white-space: pre-wrap; overflow-wrap: anywhere; background: #f5f7fa; border-radius: 8px; padding: 14px; min-height: 48px; margin-top: 16px; }
+    .hidden { display: none; }
+    .note { background: #fff8e7; padding: 10px 12px; border-radius: 8px; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <h1>LittleCare — Sign-up Test</h1>
+  <p class="muted">Tests the existing registerParent() and registerDoctor() functions.</p>
+
+  <form id="signupForm">
+    <label for="accountType">Account type</label>
+    <select id="accountType">
+      <option value="parent">Parent</option>
+      <option value="doctor">Doctor</option>
+    </select>
+
+    <label for="firstName">First Name</label>
+    <input id="firstName" type="text" required>
+
+    <label for="lastName">Last Name</label>
+    <input id="lastName" type="text" required>
+
+    <label for="email">Email</label>
+    <input id="email" type="email" autocomplete="email" required>
+
+    <label for="password">Password</label>
+    <input id="password" type="password" autocomplete="new-password" minlength="8" required>
+
+    <div id="parentFields">
+      <label for="phone">Mobile number (optional)</label>
+      <input id="phone" type="tel" placeholder="09XXXXXXXXX">
+      <label class="check">
+        <input id="acceptedPrivacy" type="checkbox">
+        <span>I have read and accept the Privacy Policy.</span>
+      </label>
+      <p class="note">Your registerParent() function requires Privacy Policy consent. It automatically attempts to log the parent in after successful registration.</p>
+    </div>
+
+    <div id="doctorFields" class="hidden">
+      <label for="prcLicenseNumber">PRC license number</label>
+      <input id="prcLicenseNumber" type="text" inputmode="numeric" placeholder="Enter PRC license number">
+
+      <label for="specialtyId">Specialty ID</label>
+      <input id="specialtyId" type="number" min="1" step="1" placeholder="Use an ID returned by /public/specialties">
+
+      <label for="clinicPhone">Clinic phone (optional)</label>
+      <input id="clinicPhone" type="tel">
+
+      <label for="primaryAffiliation">Primary affiliation (optional)</label>
+      <input id="primaryAffiliation" type="text">
+
+      <label for="yearsExperience">Years of experience</label>
+      <input id="yearsExperience" type="number" min="0" value="0">
+
+      <label class="check">
+        <input id="certified" type="checkbox">
+        <span>I certify that I am a licensed physician in good standing.</span>
+      </label>
+      <p class="note">Doctor registration requires physician certification. This form uses the specialty ID you provide; it does not guess or create one.</p>
+    </div>
+
+    <button id="submitButton" type="submit">Create account</button>
+  </form>
+
+  <h2>API result</h2>
+  <div id="result">Waiting for submission.</div>
+
+  <script type="module">
+    import { supabaseClient } from '../supabase-client.js';
+    import { setSupabaseClient, registerParent, registerDoctor } from '../js/auth.js';
+
+    const form = document.getElementById('signupForm');
+    const accountType = document.getElementById('accountType');
+    const parentFields = document.getElementById('parentFields');
+    const doctorFields = document.getElementById('doctorFields');
+    const submitButton = document.getElementById('submitButton');
+    const result = document.getElementById('result');
+
+    // Connect the existing Supabase client to auth.js.
+    if (!supabaseClient) {
+      result.textContent = 'Setup error: supabaseClient was not exported or initialized by ../supabase-client.js.';
+      submitButton.disabled = true;
+    } else {
+      setSupabaseClient(supabaseClient);
+    }
+
+    function updateAccountFields() {
+      const isDoctor = accountType.value === 'doctor';
+      parentFields.classList.toggle('hidden', isDoctor);
+      doctorFields.classList.toggle('hidden', !isDoctor);
+
+      document.getElementById('acceptedPrivacy').required = !isDoctor;
+      document.getElementById('prcLicenseNumber').required = isDoctor;
+      document.getElementById('specialtyId').required = isDoctor;
+      document.getElementById('certified').required = isDoctor;
+    }
+
+    accountType.addEventListener('change', updateAccountFields);
+    updateAccountFields();
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      result.textContent = 'Submitting registration...';
+      submitButton.disabled = true;
+
+      const common = {
+      email: document.getElementById('email').value.trim(),
+      password: document.getElementById('password').value,
+      fullName:
+    document.getElementById('firstName').value.trim() + ' ' +
+    document.getElementById('lastName').value.trim()
+};
+
+      try {
+        let response;
+
+        if (accountType.value === 'parent') {
+          response = await registerParent({
+            ...common,
+            phone: document.getElementById('phone').value.trim() || null,
+            acceptedPrivacy: document.getElementById('acceptedPrivacy').checked,
+            autoLogin: true
+          });
+        } else {
+          const specialtyId = Number(document.getElementById('specialtyId').value);
+          if (!Number.isInteger(specialtyId) || specialtyId <= 0) {
+            throw new Error('Enter a valid specialty ID from the backend specialties list.');
+          }
+
+          response = await registerDoctor({
+            ...common,
+            prcLicenseNumber: document.getElementById('prcLicenseNumber').value.trim(),
+            specialtyId,
+            clinicPhone: document.getElementById('clinicPhone').value.trim() || null,
+            primaryAffiliation: document.getElementById('primaryAffiliation').value.trim(),
+            yearsExperience: Number(document.getElementById('yearsExperience').value) || 0,
+            certified: document.getElementById('certified').checked
+          });
+        }
+
+        result.textContent = 'Registration request completed.\\n\\n' + JSON.stringify(response, null, 2);
+      } catch (error) {
+        result.textContent = 'Registration failed.\\n\\n' + (error?.message || String(error));
+        console.error('LittleCare sign-up test error:', error);
+      } finally {
+        submitButton.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
