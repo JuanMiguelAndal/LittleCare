@@ -32,6 +32,7 @@ def create_app(config_class=None):
                 "Content-Type",
                 "Authorization",
                 "Idempotency-Key"
+                
             ]
         }
     })
