@@ -22,7 +22,8 @@ def create_app(config_class=None):
                 app.config.get("FRONTEND_URL", "http://localhost:5173"),
                 "http://localhost:3000",
                 "http://127.0.0.1:5173",
-                "https://littlecare-frontend-5agapcj1v-migs17.vercel.app"
+                "https://littlecare-frontend-5agapcj1v-migs17.vercel.app",
+                "https://littlecare-frontend.vercel.app/"
             ],
             "methods": ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
             "allow_headers": ["Content-Type", "Authorization", "Idempotency-Key"]
