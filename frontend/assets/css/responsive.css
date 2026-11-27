@@ -4,7 +4,7 @@
 @media(max-width:820px){
   .menu-btn{display:block;margin-left:auto}.nav{display:none;position:absolute;top:70px;left:0;right:0;background:#fff;flex-direction:column;gap:0;padding:8px 20px 16px;box-shadow:0 8px 16px rgba(27,43,75,.1)}
   .nav.open{display:flex}.nav a{padding:12px 0}.top-actions{display:none}.topbar{padding:0 18px}
-  .sidebar{display:none}.main{padding:18px 16px 32px}.g4,.g3,.g2{grid-template-columns:1fr}.baby{flex-wrap:wrap}.baby .acts{margin-left:0}
+  .main{padding:18px 16px 32px}.g4,.g3,.g2{grid-template-columns:1fr}.baby{flex-wrap:wrap}.baby .acts{margin-left:0}
   .hero h1{font-size:40px}.auth{padding:28px 20px}.auth .two{grid-template-columns:1fr}.hbar{grid-template-columns:110px 1fr 34px}
   .sched{grid-template-columns:48px repeat(7,minmax(70px,1fr));overflow-x:auto}.filter-bar{flex-direction:column}.select{min-width:0}
 }
@@ -26,3 +26,16 @@
   .nav .top-actions .btn{padding:10px 20px;border-bottom:0}
   .nav .top-actions .menu a{padding:10px 12px;border-bottom:0}
 }
+
+/* Portal: sidebar becomes an off-canvas drawer opened by the top-bar menu button */
+@media(max-width:820px){
+  .portal-top .menu-btn{display:grid;place-items:center;margin-left:0;flex-shrink:0}
+  .portal-top .top-actions{display:flex;gap:8px}
+  .portal-top .top-actions .search{display:none}
+  .portal-top .brand{font-size:22px}.portal-top .brand img{height:44px}
+  .sidebar{display:flex;position:fixed;top:var(--top-h,70px);left:0;bottom:0;height:auto;width:260px;max-width:82vw;z-index:30;overflow-y:auto;
+    transform:translateX(-100%);visibility:hidden;transition:transform .22s ease,visibility 0s linear .22s;box-shadow:none}
+  .sidebar.open{transform:none;visibility:visible;transition:transform .22s ease;box-shadow:8px 0 24px rgba(27,43,75,.18)}
+  .shell.nav-open::before{content:"";position:fixed;inset:var(--top-h,70px) 0 0 0;background:rgba(27,43,75,.35);z-index:25}
+}
+@media(max-width:480px){.topbar.portal-top{padding:0 12px;gap:8px}.portal-top .top-left{gap:8px}.portal-top .role-tag{display:none}.portal-top .brand{font-size:19px;gap:8px}.portal-top .brand img{height:36px}}

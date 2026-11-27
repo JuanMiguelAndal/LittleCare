@@ -11,8 +11,26 @@ function toast(msg, type = 'success') {
   setTimeout(() => t.remove(), 4500);
 }
 
-document.querySelector('.menu-btn')?.addEventListener('click', () => document.querySelector('.nav').classList.toggle('open'));
-document.addEventListener('keydown', e => { const n = document.querySelector('.nav.open'); if (e.key === 'Escape' && n) { n.classList.remove('open'); document.querySelector('.menu-btn')?.focus(); } });
+/* Public site: .menu-btn toggles the top .nav. Portal (.topbar.portal-top): .menu-btn toggles the left sidebar drawer. */
+function setSidebar(open) {
+  const sb = document.querySelector('.sidebar'), shell = document.querySelector('.shell'), btn = document.querySelector('.portal-top .menu-btn');
+  if (!sb) return;
+  const hb = document.querySelector('.topbar')?.getBoundingClientRect().bottom; // header may sit below a banner
+  if (open && hb != null) shell?.style.setProperty('--top-h', Math.max(0, Math.round(hb)) + 'px');
+  sb.classList.toggle('open', open); shell?.classList.toggle('nav-open', open);
+  btn?.setAttribute('aria-expanded', String(open));
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('.portal-top .menu-btn')) return setSidebar(!document.querySelector('.sidebar')?.classList.contains('open'));
+  if (e.target.classList?.contains('shell') || e.target.closest('.sidebar a')) setSidebar(false); // backdrop or link tap
+});
+window.addEventListener('resize', () => { if (innerWidth > 820) setSidebar(false); });
+document.querySelector('.menu-btn:not(.portal-top .menu-btn)')?.addEventListener('click', () => document.querySelector('.nav')?.classList.toggle('open'));
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (document.querySelector('.sidebar.open')) { setSidebar(false); document.querySelector('.menu-btn')?.focus(); return; }
+  const n = document.querySelector('.nav.open'); if (n) { n.classList.remove('open'); document.querySelector('.menu-btn')?.focus(); }
+});
 
 // <form data-confirm="Are you sure?">
 document.addEventListener('submit', e => {
@@ -52,7 +70,7 @@ document.querySelectorAll('.sidebar a').forEach(a => {
 });
 document.querySelectorAll('.search:not([data-noicon])').forEach(s => { if (!s.querySelector('.ic')) s.insertAdjacentHTML('afterbegin', icon('magnifying-glass')); });
 document.querySelectorAll('.menu-btn').forEach(b => { b.innerHTML = icon('bars'); b.setAttribute('aria-expanded', 'false'); });
-document.querySelector('.menu-btn')?.addEventListener('click', function () { this.setAttribute('aria-expanded', document.querySelector('.nav').classList.contains('open')); });
+document.querySelector('.menu-btn:not(.portal-top .menu-btn)')?.addEventListener('click', function () { this.setAttribute('aria-expanded', document.querySelector('.nav')?.classList.contains('open')); });
 hydrateIcons();
 
 // ---------- form validation (accessible inline errors) ----------
