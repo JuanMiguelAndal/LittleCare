@@ -85,3 +85,10 @@
 .avail{background:var(--blue-soft);border-radius:10px;padding:8px;margin-bottom:8px;font-size:13px;display:flex;flex-direction:column;gap:4px}
 .appt-chip{background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 8px;margin-top:6px;font-size:12px}
 @media (max-width:1100px){.week{grid-template-columns:repeat(2,minmax(0,1fr))}}@media (max-width:560px){.week{grid-template-columns:1fr}}
+
+/* Portal top bar: brand left, account right. Navigation lives only in the sidebar. */
+.topbar.portal-top{justify-content:space-between}
+.portal-top .top-left{display:flex;align-items:center;gap:14px;min-width:0}
+.portal-top .top-actions{margin-left:auto}
+.portal-top .menu-btn{display:none}
+.portal-top .role-tag{margin-left:0}
