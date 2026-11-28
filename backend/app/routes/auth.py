@@ -399,8 +399,8 @@ def get_doctor_document_upload_url():
             .create_signed_upload_url(storage_path)
         )
 
-        signed_url = res.signed_url
-        token = res.token
+        signed_url = res["signed_url"]
+        token = res["token"]
 
         if not signed_url:
             raise Exception("Supabase did not return a signed upload URL")
