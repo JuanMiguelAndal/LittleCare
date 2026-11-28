@@ -161,6 +161,22 @@ def register_doctor():
 
     if supabase_admin:
         try:
+            # Check whether PRC license number is already registered
+            existing_prc = (
+                supabase_admin.table("doctor_profiles")
+                .select("user_id")
+                .eq("prc_license_no", prc_license_no)
+                .limit(1)
+                .execute()
+            )
+
+            if existing_prc.data:
+                return error_response(
+                    code="CONFLICT",
+                    message="This PRC license number is already registered",
+                    status_code=409
+                )
+
             # 1. Create Supabase Auth User with role=doctor
             auth_res = supabase_admin.auth.admin.create_user({
                 "email": email,
