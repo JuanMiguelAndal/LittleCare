@@ -8,6 +8,8 @@ from app.utils.responses import success_response, error_response
 from app.extensions import supabase_admin
 from app.middleware.auth import require_role
 import logging
+import time
+import random
 
 logger = logging.getLogger(__name__)
 
@@ -77,29 +79,74 @@ def generate_assistant_response(user_query, child_context=None):
                 f"Parent question: {user_query}"
             )
             
-            resp = requests.post(
-                f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key={gemini_key}",
-                json={
-                    "contents": [
-                        {"parts": [{"text": prompt}]}
-                    ],
-                    "generationConfig": {
-                        "temperature": 0.4,
-                        "maxOutputTokens": 2048
-                    }
-                },
-                timeout=(10, 90)
-            )
+            
+            # Retry temporary Gemini API failures
+            retryable_statuses = {408, 429, 500, 502, 503, 504}
+            resp = None
 
-            if resp.status_code != 200:
+            for attempt in range(3):
+                try:
+                    resp = requests.post(
+                        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
+                        headers={
+                            "x-goog-api-key": gemini_key
+                        },
+                        json={
+                            "contents": [
+                                {"parts": [{"text": prompt}]}
+                            ],
+                            "generationConfig": {
+                                "temperature": 0.4,
+                                "maxOutputTokens": 2048
+                            }
+                        },
+                        timeout=(10, 90)
+                    )
+
+                    if resp.status_code not in retryable_statuses:
+                        break
+
+                    if attempt < 2:
+                        delay = (2 ** attempt) + random.uniform(0, 0.5)
+                        logger.warning(
+                            "Gemini HTTP %s. Retry %s/2 in %.2f seconds.",
+                            resp.status_code,
+                            attempt + 1,
+                            delay
+                        )
+                        time.sleep(delay)
+
+                except (
+                    requests.exceptions.Timeout,
+                    requests.exceptions.ConnectionError
+                ):
+                    if attempt == 2:
+                        raise
+
+                    delay = (2 ** attempt) + random.uniform(0, 0.5)
+                    logger.warning(
+                        "Gemini connection failed. Retry %s/2 in %.2f seconds.",
+                        attempt + 1,
+                        delay
+                    )
+                    time.sleep(delay)
+
+            if resp is None or resp.status_code != 200:
+                status = resp.status_code if resp is not None else "NO_RESPONSE"
+                details = resp.text[:1000] if resp is not None else "No response"
+
                 logger.error(
-                    "Gemini API error: HTTP %s - %s",
-                    resp.status_code,
-                    resp.text[:1000]
+                    "Gemini API failed after retries: HTTP %s - %s",
+                    status,
+                    details
                 )
-                resp.raise_for_status()
+
+                raise RuntimeError(
+                    f"Gemini API failed after retries: HTTP {status}"
+                )
 
             result = resp.json()
+
             candidates = result.get("candidates", [])
 
             if not candidates:
