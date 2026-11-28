@@ -87,7 +87,7 @@ def generate_assistant_response(user_query, child_context=None):
             for attempt in range(3):
                 try:
                     resp = requests.post(
-                        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
+                        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
                         headers={
                             "x-goog-api-key": gemini_key
                         },
