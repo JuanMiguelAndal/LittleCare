@@ -17,11 +17,12 @@
     const name = [me.first_name, me.last_name].filter(Boolean).join(' ') || me.email || 'Account';
     document.getElementById('app').innerHTML = `
       ${LC.mock.active ? '<div class="mock-banner" role="note">Development mock data (' + esc(LC.mock.scenario) + '). Not real patient information.</div>' : ''}
-      <header class="topbar">
-        <a class="brand" href="${ROOT + items[0].href}"><img src="${ROOT}assets/images/logo/logo.png" alt="">LittleCare</a>
-        ${tag ? `<span class="role-tag ${tag[1]}">${tag[0]}</span>` : ''}
-        <button class="menu-btn" aria-label="Menu" aria-controls="main-nav"></button>
-        <nav class="nav" id="main-nav" aria-label="Main">${navLinks(items, page)}</nav>
+      <header class="topbar portal-top">
+        <div class="top-left">
+          <button class="menu-btn" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false"></button>
+          <a class="brand" href="${ROOT + items[0].href}"><img src="${ROOT}assets/images/logo/logo.png" alt="">LittleCare</a>
+          ${tag ? `<span class="role-tag ${tag[1]}">${tag[0]}</span>` : ''}
+        </div>
         <div class="top-actions">
           ${role === 'parent' ? `<form class="search" role="search" style="width:210px" data-live id="top-search"><input name="q" placeholder="Search doctors..." aria-label="Search doctors"></form>` : ''}
           <details class="switch bell"><summary class="icon-btn" aria-label="Notifications"><i data-icon="bell"></i><span class="dot" hidden></span></summary><div class="menu notif" id="notif-menu"><div class="muted small pad">Loading…</div></div></details>
@@ -32,12 +33,11 @@
         </div>
       </header>
       <div class="shell">
-        <aside class="sidebar" aria-label="Sidebar">${navLinks(items, page, true)}<img class="mascot" src="${ROOT}assets/images/illustrations/bear.png" alt=""></aside>
+        <aside class="sidebar" id="sidebar" aria-label="Main navigation">${navLinks(items, page, true)}<img class="mascot" src="${ROOT}assets/images/illustrations/bear.png" alt=""></aside>
         <main class="main" id="main" tabindex="-1"></main>
       </div>`;
     hydrateIcons(document.getElementById('app'));
-    const nav = document.querySelector('.menu-btn'); nav.innerHTML = icon('bars');
-    nav.addEventListener('click', () => { const n = document.getElementById('main-nav'); n.classList.toggle('open'); nav.setAttribute('aria-expanded', n.classList.contains('open')); });
+    document.querySelector('.menu-btn').innerHTML = icon('bars'); // open/close wiring lives in main.js (shared with standalone pages)
 
     const notice = sessionStorage.getItem('lc_notice');
     if (notice) { sessionStorage.removeItem('lc_notice'); toast(notice, 'info'); }
