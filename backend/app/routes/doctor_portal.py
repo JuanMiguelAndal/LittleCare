@@ -727,3 +727,175 @@ def get_doctor_schedule_grid():
             status_code=500
         )
 
+def validate_availability_payload(data):
+    """Validate a doctor's weekly availability rule."""
+    if not isinstance(data, dict):
+        return "Request body must be a JSON object."
+
+    weekday = data.get("weekday")
+    start_time = data.get("start_time")
+    end_time = data.get("end_time")
+    mode = data.get("mode")
+
+    if isinstance(weekday, bool) or not isinstance(weekday, int) or weekday < 0 or weekday > 6:
+        return "Weekday must be a number from 0 (Sunday) to 6 (Saturday)."
+
+    if not isinstance(start_time, str) or not isinstance(end_time, str):
+        return "Start time and end time are required."
+
+    try:
+        start = time.fromisoformat(start_time)
+        end = time.fromisoformat(end_time)
+    except ValueError:
+        return "Times must use HH:MM format."
+
+    if start >= end:
+        return "End time must be later than start time."
+
+    if mode not in (None, "in_clinic", "video", "chat"):
+        return "Mode must be in_clinic, video, or null."
+
+    return None
+
+
+@doctor_portal_bp.route(
+    "/doctor/schedule/rules",
+    methods=["POST"]
+)
+@require_role("doctor")
+def add_doctor_availability_rule():
+    doctor_id = g.current_user["id"]
+
+    data = request.get_json(silent=True) or {}
+    validation_error = validate_availability_payload(data)
+
+    if validation_error:
+        return error_response(
+            code="VALIDATION_ERROR",
+            message=validation_error,
+            status_code=400
+        )
+
+    try:
+        payload = {
+            "doctor_id": doctor_id,
+            "weekday": data["weekday"],
+            "start_time": data["start_time"],
+            "end_time": data["end_time"],
+            "mode": data.get("mode")
+        }
+
+        result = (
+            supabase_admin.table("doctor_availability_rules")
+            .insert(payload)
+            .execute()
+        )
+
+        if not result.data:
+            raise Exception("Availability rule was not created.")
+
+        return success_response(
+            data=result.data[0],
+            status_code=201
+        )
+
+    except Exception as e:
+        logger.error(f"Error adding doctor availability: {e}")
+        return error_response(
+            code="INTERNAL_ERROR",
+            message="Failed to add availability.",
+            status_code=500
+        )
+
+
+@doctor_portal_bp.route(
+    "/doctor/schedule/rules/<rule_id>",
+    methods=["PUT"]
+)
+@require_role("doctor")
+def update_doctor_availability_rule(rule_id):
+    doctor_id = g.current_user["id"]
+
+    data = request.get_json(silent=True) or {}
+    validation_error = validate_availability_payload(data)
+
+    if validation_error:
+        return error_response(
+            code="VALIDATION_ERROR",
+            message=validation_error,
+            status_code=400
+        )
+
+    try:
+        payload = {
+            "weekday": data["weekday"],
+            "start_time": data["start_time"],
+            "end_time": data["end_time"],
+            "mode": data.get("mode")
+        }
+
+        result = (
+            supabase_admin.table("doctor_availability_rules")
+            .update(payload)
+            .eq("id", rule_id)
+            .eq("doctor_id", doctor_id)
+            .execute()
+        )
+
+        if not result.data:
+            return error_response(
+                code="NOT_FOUND",
+                message="Availability rule not found.",
+                status_code=404
+            )
+
+        return success_response(data=result.data[0])
+
+    except Exception as e:
+        logger.error(f"Error updating doctor availability: {e}")
+        return error_response(
+            code="INTERNAL_ERROR",
+            message="Failed to update availability.",
+            status_code=500
+        )
+
+
+@doctor_portal_bp.route(
+    "/doctor/schedule/rules/<rule_id>",
+    methods=["DELETE"]
+)
+@require_role("doctor")
+def delete_doctor_availability_rule(rule_id):
+    doctor_id = g.current_user["id"]
+
+    try:
+        result = (
+            supabase_admin.table("doctor_availability_rules")
+            .delete()
+            .eq("id", rule_id)
+            .eq("doctor_id", doctor_id)
+            .select("id")
+            .execute()
+        )
+
+        if not result.data:
+            return error_response(
+                code="NOT_FOUND",
+                message="Availability rule not found.",
+                status_code=404
+            )
+
+        return success_response(
+            data={
+                "id": rule_id,
+                "message": "Availability removed successfully."
+            }
+        )
+
+    except Exception as e:
+        logger.error(f"Error deleting doctor availability: {e}")
+        return error_response(
+            code="INTERNAL_ERROR",
+            message="Failed to delete availability.",
+            status_code=500
+        )
