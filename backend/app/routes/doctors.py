@@ -4,6 +4,7 @@ from flask import Blueprint, request, g
 from app.utils.responses import success_response, error_response
 from app.extensions import supabase_admin
 from app.middleware.auth import require_auth
+from zoneinfo import ZoneInfo
 import logging
 
 logger = logging.getLogger(__name__)
@@ -195,53 +196,245 @@ def get_doctor_profile(doctor_id):
         "dry_run": True
     })
 
+
 @doctors_bp.route("/doctors/<doctor_id>/availability", methods=["GET"])
 @require_auth
 def get_doctor_available_slots(doctor_id):
     """
-    Computes free appointment slots for booking (FR-BK-01, PAR-19, Specification §8.8).
-    Algorithm: doctor's weekly rules minus time blocks minus booked appointments.
-    Query parameters: from=YYYY-MM-DD, to=YYYY-MM-DD, mode=in_clinic|video
+    Generates available appointment slots using the doctor's saved schedule,
+    excluding blocked times and existing appointments.
+    All schedule times use Philippine time.
     """
-    today_date = date.today()
-    from_date_str = request.args.get("from", (today_date + timedelta(days=1)).isoformat())
-    to_date_str = request.args.get("to", (today_date + timedelta(days=7)).isoformat())
-    mode = request.args.get("mode")
+    manila = ZoneInfo("Asia/Manila")
+
+    today_date = datetime.now(manila).date()
+    from_date_str = request.args.get(
+        "from", (today_date + timedelta(days=1)).isoformat()
+    )
+    to_date_str = request.args.get(
+        "to", (today_date + timedelta(days=7)).isoformat()
+    )
+    requested_mode = request.args.get("mode")
+
+    allowed_modes = ("in_clinic", "video", "chat")
+
+    if requested_mode and requested_mode not in allowed_modes:
+        return error_response(
+            code="VALIDATION_ERROR",
+            message="Invalid appointment mode.",
+            status_code=400
+        )
 
     try:
         from_d = datetime.strptime(from_date_str, "%Y-%m-%d").date()
         to_d = datetime.strptime(to_date_str, "%Y-%m-%d").date()
+
+        if to_d < from_d:
+            raise ValueError()
+
     except ValueError:
-        return error_response(code="VALIDATION_ERROR", message="Invalid date format for 'from' or 'to'", status_code=400)
+        return error_response(
+            code="VALIDATION_ERROR",
+            message="Invalid date range.",
+            status_code=400
+        )
 
-    # Standard default slots generation (e.g. 9:00 AM to 4:00 PM, 30-min intervals)
-    available_slots = []
-    curr = from_d
-    while curr <= to_d:
-        # Mon-Fri: 9am-12pm, 1pm-4pm (Saturday 9am-12pm)
-        weekday = curr.weekday() # 0 = Monday, 6 = Sunday
-        if weekday < 5: # Mon-Fri
-            slot_hours = [(9, 0), (9, 30), (10, 0), (10, 30), (11, 0), (11, 30), (13, 0), (13, 30), (14, 0), (14, 30), (15, 0), (15, 30)]
-        elif weekday == 5: # Saturday
-            slot_hours = [(9, 0), (9, 30), (10, 0), (10, 30), (11, 0), (11, 30)]
-        else: # Sunday off
-            slot_hours = []
+    try:
+        # Convert the requested date range to UTC for database queries.
+        range_start = datetime.combine(
+            from_d, time.min, tzinfo=manila
+        ).astimezone(timezone.utc)
 
-        for h, m in slot_hours:
-            slot_start = datetime.combine(curr, time(h, m), tzinfo=timezone.utc)
-            slot_end = slot_start + timedelta(minutes=30)
-            available_slots.append({
-                "starts_at": slot_start.isoformat(),
-                "ends_at": slot_end.isoformat(),
-                "date": curr.isoformat(),
-                "time_label": f"{h:02d}:{m:02d}",
-                "mode": mode or "in_clinic"
-            })
-        curr += timedelta(days=1)
+        range_end = datetime.combine(
+            to_d + timedelta(days=1),
+            time.min,
+            tzinfo=manila
+        ).astimezone(timezone.utc)
 
-    return success_response(data={
-        "doctor_id": doctor_id,
-        "from": from_date_str,
-        "to": to_date_str,
-        "slots": available_slots[:30] # Limit to initial reasonable window
-    })
+        # 1. Get the doctor's saved weekly availability.
+        rules_result = (
+            supabase_admin.table("doctor_availability_rules")
+            .select("*")
+            .eq("doctor_id", doctor_id)
+            .execute()
+        )
+
+        rules = rules_result.data or []
+
+        # 2. Get the doctor's time blocks.
+        blocks_result = (
+            supabase_admin.table("doctor_time_blocks")
+            .select("*")
+            .eq("doctor_id", doctor_id)
+            .execute()
+        )
+
+        blocks = blocks_result.data or []
+
+        # 3. Get existing appointments that occupy time slots.
+        appointments_result = (
+            supabase_admin.table("appointments")
+            .select("starts_at, ends_at, status")
+            .eq("doctor_id", doctor_id)
+            .in_("status", ["pending", "confirmed", "in_progress"])
+            .lt("starts_at", range_end.isoformat())
+            .gt("ends_at", range_start.isoformat())
+            .execute()
+        )
+
+        appointments = appointments_result.data or []
+
+        def parse_datetime(value):
+            return datetime.fromisoformat(
+                value.replace("Z", "+00:00")
+            ).astimezone(manila)
+
+        def overlaps(start_a, end_a, start_b, end_b):
+            return start_a < end_b and end_a > start_b
+
+        available_slots = []
+        curr = from_d
+
+        while curr <= to_d:
+
+            # Database weekday: Sunday = 0, Saturday = 6.
+            weekday = (curr.weekday() + 1) % 7
+
+            day_rules = [
+                rule for rule in rules
+                if rule["weekday"] == weekday
+                and (
+                    not requested_mode
+                    or rule.get("mode") is None
+                    or rule.get("mode") == requested_mode
+                )
+            ]
+
+            for rule in day_rules:
+                start_time = time.fromisoformat(rule["start_time"])
+                end_time = time.fromisoformat(rule["end_time"])
+
+                slot_start = datetime.combine(
+                    curr, start_time, tzinfo=manila
+                )
+
+                schedule_end = datetime.combine(
+                    curr, end_time, tzinfo=manila
+                )
+
+                # Generate 30-minute appointment slots.
+                while slot_start + timedelta(minutes=30) <= schedule_end:
+                    slot_end = slot_start + timedelta(minutes=30)
+
+                    blocked = False
+
+                    # Check existing appointments.
+                    for appointment in appointments:
+                        appointment_start = parse_datetime(
+                            appointment["starts_at"]
+                        )
+                        appointment_end = parse_datetime(
+                            appointment["ends_at"]
+                        )
+
+                        if overlaps(
+                            slot_start,
+                            slot_end,
+                            appointment_start,
+                            appointment_end
+                        ):
+                            blocked = True
+                            break
+
+                    # Check doctor's time blocks.
+                    if not blocked:
+                        for block in blocks:
+
+                            # Recurring weekly block.
+                            if block.get("recurring_weekday") is not None:
+                                if block["recurring_weekday"] != weekday:
+                                    continue
+
+                                block_start_dt = parse_datetime(
+                                    block["starts_at"]
+                                )
+                                block_end_dt = parse_datetime(
+                                    block["ends_at"]
+                                )
+
+                                block_start = datetime.combine(
+                                    curr,
+                                    block_start_dt.time(),
+                                    tzinfo=manila
+                                )
+
+                                block_end_time = block_end_dt.time()
+                                block_end = datetime.combine(
+                                    curr,
+                                    block_end_time,
+                                    tzinfo=manila
+                                )
+
+                                if block_end <= block_start:
+                                    block_end += timedelta(days=1)
+
+                            # One-time block.
+                            else:
+                                block_start = parse_datetime(
+                                    block["starts_at"]
+                                )
+                                block_end = parse_datetime(
+                                    block["ends_at"]
+                                )
+
+                            if overlaps(
+                                slot_start,
+                                slot_end,
+                                block_start,
+                                block_end
+                            ):
+                                blocked = True
+                                break
+
+                    if not blocked:
+                        slot_mode = (
+                            rule.get("mode")
+                            or requested_mode
+                            or "in_clinic"
+                        )
+
+                        available_slots.append({
+                            "starts_at": slot_start.astimezone(
+                                timezone.utc
+                            ).isoformat(),
+                            "ends_at": slot_end.astimezone(
+                                timezone.utc
+                            ).isoformat(),
+                            "date": curr.isoformat(),
+                            "time_label": slot_start.strftime("%H:%M"),
+                            "mode": slot_mode
+                        })
+
+                    slot_start = slot_end
+
+            curr += timedelta(days=1)
+
+        available_slots.sort(key=lambda slot: slot["starts_at"])
+
+        return success_response(data={
+            "doctor_id": doctor_id,
+            "from": from_date_str,
+            "to": to_date_str,
+            "slots": available_slots
+        })
+
+    except Exception as e:
+        logger.exception(
+            f"Error generating doctor availability: {e}"
+        )
+        return error_response(
+            code="INTERNAL_ERROR",
+            message="Failed to retrieve doctor availability.",
+            status_code=500
+        )
+
