@@ -33,7 +33,7 @@
     const x = r || {};
     const m = modal(r ? 'Edit availability' : 'Add availability', `<form class="stack" novalidate>
       <div class="field"><label for="weekday">Day</label><select id="weekday" class="in" name="weekday">${DAYS.map((d, i) => `<option value="${i}" ${x.weekday === i ? 'selected' : ''}>${d}</option>`).join('')}</select></div>
-      <div class="two"><div class="field"><label for="start_time">Start</label><input id="start_time" class="in" type="time" name="start_time" required value="${esc(t5(x.start_time) || '09:00')}"></div>
+      <div class="two"><div class="field"><label for="start_time">Start</label><input id="start_time" class="in" type="time" name="start_time" required value="${esc(t5(x.start_time) || '08:00')}"></div>
       <div class="field"><label for="end_time">End</label><input id="end_time" class="in" type="time" name="end_time" required value="${esc(t5(x.end_time) || '12:00')}"></div></div>
       <div class="field"><label for="mode">Consultation type</label><select id="mode" class="in" name="mode"><option value="">All types</option>${Object.keys(MODE).map(k => `<option value="${k}" ${x.mode === k ? 'selected' : ''}>${MODE[k]}</option>`).join('')}</select></div>
       <div class="modal-actions"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn primary" type="submit">Save</button></div></form>`);

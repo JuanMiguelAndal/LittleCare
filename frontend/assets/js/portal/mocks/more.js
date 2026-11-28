@@ -1,7 +1,7 @@
 /* DEVELOPMENT-ONLY extra mock endpoints for the portal pages. All data is fictional. Loaded only with mocks/index.js. */
 (function () {
 window.LC = window.LC || {};
-  const at = (days, h = 9) => { const d = new Date(Date.now() + days * 864e5); d.setHours(h, 0, 0, 0); return d.toISOString(); };
+  const at = (days, h = 9) => { const d = new Date(Date.now() + days * 864e5 + 8 * 36e5); return new Date(d.toISOString().slice(0, 10) + 'T' + String(h).padStart(2, '0') + ':00:00+08:00').toISOString(); }; // h = Philippine clinic hour
   const ymd = days => at(days).slice(0, 10);
   const st = { appts: [
     { id: 'a1', child_id: 'mock-child-1', child_name: 'Sample Baby', doctor_id: 'd1', doctor_name: 'Dr. Test Pediatrician', doctor_affiliation: 'Sample Clinic', reason: 'Routine checkup', mode: 'in_clinic', starts_at: at(2), ends_at: at(2, 10), status: 'confirmed' },
@@ -23,7 +23,7 @@ window.LC = window.LC || {};
     if ((m = path.match(/^\/appointments\/([^/]+)\/notes(\/finalize)?$/))) { if (method === 'GET') { const a = st.appts.find(x => x.id === m[1]); return a && a.status === 'completed' ? ok({ diagnosis: 'Healthy growth and development (mock).', recommendations: 'Continue current feeding plan (mock).', follow_up_date: ymd(30) }) : Promise.reject(new LC.ApiError(404, 'NOT_FOUND', 'Consultation notes not found')); } return ok({}); }
     if (path === '/doctors') return ok([{ id: 'd1', name: 'Dr. Test Pediatrician', specialty: 'General Pediatrics', specialty_id: 1, affiliation: 'Sample Clinic', years_experience: 8, consultation_modes: ['in_clinic', 'video'], bio: 'Fictional doctor for development testing.' }], { total: 1 });
     if (path === '/public/specialties') return ok([{ id: 1, name: 'General Pediatrics' }, { id: 2, name: 'Neonatology' }]);
-    if ((m = path.match(/^\/doctors\/[^/]+\/availability$/))) return ok({ slots: [1, 2, 3].flatMap(d => [9, 10, 11].map(h => ({ starts_at: at(d, h), ends_at: at(d, h), date: ymd(d), mode: query.mode || 'in_clinic' }))) });
+    if ((m = path.match(/^\/doctors\/[^/]+\/availability$/))) return ok({ slots: [1, 2, 3].flatMap(d => [8, 9, 10, 11, 13, 14, 15, 16].map(h => ({ starts_at: at(d, h), ends_at: at(d, h), date: ymd(d), mode: query.mode || 'in_clinic' }))) });
     if (/\/growth$/.test(path) && method === 'GET') return ok([{ id: 'g1', measured_on: ymd(-120), weight_kg: 5.9, length_cm: 60, bmi: 16.4, source: 'parent' }, { id: 'g2', measured_on: ymd(-60), weight_kg: 6.8, length_cm: 63.5, bmi: 16.9, source: 'doctor' }, { id: 'g3', measured_on: ymd(-6), weight_kg: 7.4, length_cm: 65.5, bmi: 17.2, source: 'parent' }]);
     if (/\/immunizations$/.test(path) && method === 'GET') return ok([{ id: 'i1', vaccine_id: 'x1', vaccine_code: 'BCG', vaccine_name: 'BCG', dose_number: 1, status: 'given', recommended_date: ymd(-180), administered_on: ymd(-180), facility: 'Sample Clinic' }, { id: null, vaccine_id: 'x2', vaccine_code: 'PENTA', vaccine_name: 'Pentavalent', dose_number: 2, status: 'due', recommended_date: ymd(5) }]);
     if (/\/medical-history$/.test(path) && method === 'GET') return ok([{ id: 'h1', entry_type: 'allergy', title: 'Example allergy (mock)', description: 'Fictional entry', onset_date: ymd(-50) }]);

@@ -43,7 +43,7 @@
   <div class="field"><label for="baby">Baby</label><select id="baby" class="in" name="baby_id" required><option value="" disabled selected>Select a baby</option></select></div>
   <div class="field"><label for="doc">Doctor</label><select id="doc" class="in" name="doctor_id" required><option value="" disabled selected>Choose a pediatrician</option></select></div>
   <div class="field"><label for="mode">Visit type</label><select id="mode" class="in" name="mode" required><option value="" disabled selected>Select visit type</option><option>In-Clinic</option><option>Teleconsultation</option></select></div>
-  <div class="field"><label for="when">Preferred date &amp; time (Philippine time)</label><input id="when" class="in" type="datetime-local" step="900" name="scheduled_at" required></div>
+  <div class="field"><label for="when">Preferred date &amp; time (Philippine time)</label><input id="when" class="in" type="datetime-local" step="900" name="scheduled_at" required><small class="muted">Doctors see patients Mon–Fri 8:00 AM–5:00 PM and Sat 8:00 AM–12:00 PM (12:00–1:00 PM lunch break).</small></div>
   <div class="field"><label for="why">Reason for visit</label><textarea id="why" class="in" name="reason" placeholder="e.g. Routine checkup, fever for 2 days, feeding concerns" required maxlength="1000"></textarea></div>
   <button class="btn primary">Send request</button>
 </form>
@@ -53,5 +53,16 @@
   <script src="../assets/js/icons.js"></script>
   <script src="../assets/js/main.js"></script>
   <script src="../assets/js/dashboard.js"></script>
+  <script>
+  /* Only allow times inside clinic hours (Philippine time): Mon-Fri 08:00-17:00 (no 12-1 lunch), Sat 08:00-12:00. */
+  (function () {
+    const w = document.getElementById('when'); if (!w) return;
+    const ok = v => { const d = new Date(v); if (isNaN(d)) return false; const day = d.getDay(), mins = d.getHours() * 60 + d.getMinutes();
+      if (day === 0) return false; const end = day === 6 ? 12 * 60 : 17 * 60;
+      return mins >= 8 * 60 && mins <= end - 30 && !(mins >= 12 * 60 && mins < 13 * 60); };
+    const check = () => w.setCustomValidity(!w.value || ok(w.value) ? '' : 'Please pick a time during clinic hours: Mon–Fri 8:00 AM–5:00 PM, Sat 8:00 AM–12:00 PM, not 12–1 PM.');
+    w.addEventListener('input', check); w.addEventListener('change', () => { check(); w.reportValidity(); });
+  })();
+  </script>
 </body>
 </html>

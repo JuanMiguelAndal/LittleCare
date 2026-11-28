@@ -33,6 +33,20 @@
       meCache = me.data;
       return meCache;
     },
+    /* Google sign-in via Supabase OAuth. Needs the Google provider enabled in Supabase and this page's URL in its redirect allow-list.
+       Supabase returns the visitor to this page with a session; finishGoogle() then asks the backend (/me) for the role. */
+    async loginWithGoogle(keep) {
+      localStorage.setItem('lc_remember', keep ? '1' : '0');
+      const redirectTo = location.origin + location.pathname.replace(/[^/]*$/, 'login.html') + '?provider=google';
+      const { error } = await sb().auth.signInWithOAuth({ provider: 'google', options: { redirectTo, queryParams: { prompt: 'select_account' } } });
+      if (error) throw new Error(error.message);
+    },
+    async finishGoogle() {
+      const { data, error } = await sb().auth.getSession();
+      if (error || !data.session) return null;
+      meCache = (await LC.api.get('/me')).data;
+      return meCache;
+    },
     async me(force) {
       if (LC.mock.active) return LC.mock.me();
       if (meCache && !force) return meCache;
