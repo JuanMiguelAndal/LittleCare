@@ -88,7 +88,7 @@ def generate_assistant_response(user_query, child_context=None):
                         "maxOutputTokens": 2048
                     }
                 },
-                timeout=30
+                timeout=(10, 90)
             )
 
             if resp.status_code != 200:
