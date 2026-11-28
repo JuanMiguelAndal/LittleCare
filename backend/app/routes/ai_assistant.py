@@ -76,19 +76,56 @@ def generate_assistant_response(user_query, child_context=None):
                 f"{age_context_str}\n\n"
                 f"Parent question: {user_query}"
             )
+            
             resp = requests.post(
                 f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key={gemini_key}",
-                json={"contents": [{"parts": [{"text": prompt}]}]},
-                timeout=10
+                json={
+                    "contents": [
+                        {"parts": [{"text": prompt}]}
+                    ],
+                    "generationConfig": {
+                        "temperature": 0.4,
+                        "maxOutputTokens": 2048
+                    }
+                },
+                timeout=30
             )
-            if resp.status_code == 200:
-                result = resp.json()
-                reply_text = result["candidates"][0]["content"]["parts"][0]["text"]
-                return {
-                    "content": f"{reply_text}\n\n---\n*{DISCLAIMER_TEXT}*",
-                    "safety_flags": {"emergency_detected": False, "disclaimer_appended": True},
-                    "suggest_booking": True
-                }
+
+            if resp.status_code != 200:
+                logger.error(
+                    "Gemini API error: HTTP %s - %s",
+                    resp.status_code,
+                    resp.text[:1000]
+                )
+                resp.raise_for_status()
+
+            result = resp.json()
+            candidates = result.get("candidates", [])
+
+            if not candidates:
+                raise ValueError(
+                    f"Gemini returned no candidates: {result}"
+                )
+
+            parts = candidates[0].get("content", {}).get("parts", [])
+            reply_text = "\n".join(
+                part["text"] for part in parts if "text" in part
+            ).strip()
+
+            if not reply_text:
+                raise ValueError(
+                    f"Gemini returned an empty response: {result}"
+                )
+
+            return {
+                "content": f"{reply_text}\n\n---\n*{DISCLAIMER_TEXT}*",
+                "safety_flags": {
+                    "emergency_detected": False,
+                    "disclaimer_appended": True
+                },
+                "suggest_booking": True
+            }
+
         except Exception as e:
             logger.warning(f"Gemini API request failed, falling back to clinical rule engine: {e}")
 
