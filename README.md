@@ -1,2 +1,2 @@
 # LittleCare
-A Child care information website
+A Child care healthcare management website
