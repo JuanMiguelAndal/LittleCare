@@ -11,6 +11,75 @@ logger = logging.getLogger(__name__)
 
 auth_bp = Blueprint("auth", __name__)
 
+
+def create_google_parent_profile(user):
+    """
+    Creates a Parent profile for a newly authenticated Google user.
+    Existing profiles are never overwritten.
+    """
+    if not supabase_admin:
+        raise RuntimeError("Supabase admin client is unavailable")
+
+    user_id = str(user["id"])
+    email = (user.get("email") or "").strip().lower()
+    metadata = user.get("user_metadata") or {}
+
+    if not email:
+        raise ValueError("Google account email is missing")
+
+    # Google commonly provides these metadata fields.
+    first_name = (
+        metadata.get("given_name")
+        or metadata.get("first_name")
+        or metadata.get("name", "").split(" ")[0]
+        or "Parent"
+    ).strip()
+
+    last_name = (
+        metadata.get("family_name")
+        or metadata.get("last_name")
+        or "User"
+    ).strip()
+
+    avatar_path = (
+        metadata.get("avatar_url")
+        or metadata.get("picture")
+    )
+
+    # Check again before inserting to avoid overwriting existing profiles.
+    existing = (
+        supabase_admin.table("profiles")
+        .select("id")
+        .eq("id", user_id)
+        .limit(1)
+        .execute()
+    )
+
+    if existing.data:
+        return existing.data[0]
+
+    profile = {
+        "id": user_id,
+        "role": "parent",
+        "first_name": first_name,
+        "last_name": last_name,
+        "email": email,
+        "avatar_path": avatar_path,
+        "status": "active"
+    }
+
+    result = (
+        supabase_admin.table("profiles")
+        .insert(profile)
+        .execute()
+    )
+
+    if not result.data:
+        raise RuntimeError("Parent profile creation failed")
+
+    return result.data[0]
+
+
 def normalize_ph_mobile(mobile):
     """Normalizes Philippine mobile number to E.164 (+639XXXXXXXXX)."""
     if not mobile:
@@ -259,28 +328,54 @@ def register_doctor():
             "message": "Doctor application submitted for verification (mock/test mode)"
         }, status_code=201)
 
+
 @auth_bp.route("/me", methods=["GET"])
 @require_auth
 def get_current_user_profile():
     """
-    Returns current authenticated user profile, role, and verification status.
-    Updates last_active_at (FR-AUTH-08, Specification §8.2).
+    Returns the authenticated user's profile.
+    Automatically creates a Parent profile for eligible first-time Google users.
     """
     user = g.current_user
     user_id = user["id"]
+
+    profile_info = user.get("profile") or {}
+    claims = user.get("claims") or {}
+    app_meta = claims.get("app_metadata") or {}
+
+    # Check whether this account authenticated through Google.
+    provider = app_meta.get("provider")
+    providers = app_meta.get("providers") or []
+    is_google = provider == "google" or "google" in providers
+
+    # Create a profile only for a new Google Parent account.
+    if not profile_info and is_google and user.get("role") == "parent":
+        try:
+            profile_info = create_google_parent_profile({
+                "id": user_id,
+                "email": user.get("email"),
+                "user_metadata": claims.get("user_metadata") or {}
+            })
+        except Exception as e:
+            logger.exception("Google Parent profile creation failed")
+            return error_response(
+                code="PROFILE_CREATION_FAILED",
+                message="Unable to create your account profile. Please try again.",
+                status_code=500
+            )
+
     now_utc = datetime.now(timezone.utc).isoformat()
 
-    # Update last_active_at asynchronously / non-blocking
     if supabase_admin:
         try:
             supabase_admin.table("profiles").update(
-                {"last_active_at": now_utc},
-                returning="minimal"
+                {"last_active_at": now_utc}
             ).eq("id", user_id).execute()
         except Exception as e:
-            logger.warning(f"Failed to update last_active_at for {user_id}: {e}")
+            logger.warning(
+                f"Failed to update last_active_at for {user_id}: {e}"
+            )
 
-    profile_info = user.get("profile") or {}
     data = {
         "id": user_id,
         "email": user.get("email"),
@@ -294,6 +389,7 @@ def get_current_user_profile():
     }
 
     return success_response(data=data)
+
 
 @auth_bp.route("/me", methods=["PATCH"])
 @require_auth
