@@ -38,6 +38,81 @@ document.addEventListener('submit', e => {
   if (msg && !confirm(msg)) e.preventDefault();
 });
 
+
+// ---------- Contact Us form (Flask backend) ----------
+document.querySelectorAll('[data-contact-form]').forEach(form => {
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+
+    if (!validateForm(form)) return;
+
+    const button = form.querySelector('button[type="submit"], button:not([type])');
+    const status = form.querySelector('#contact-form-status');
+
+    const payload = {
+      full_name: form.elements.full_name.value.trim(),
+      email: form.elements.email.value.trim(),
+      subject: form.elements.subject.value.trim(),
+      message: form.elements.message.value.trim()
+    };
+
+    if (button) {
+      button.disabled = true;
+      button.textContent = 'Sending...';
+    }
+
+    if (status) status.textContent = 'Sending your message...';
+
+    try {
+      const response = await fetch(
+        `${window.LC_CONFIG.API_BASE}/public/contact`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(payload)
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          result.error?.message || 'Failed to send your message.'
+        );
+      }
+
+      const successMessage =
+        result.data?.message ||
+        'Thank you! Your message has been received.';
+
+      if (status) status.textContent = successMessage;
+      toast(successMessage, 'success');
+
+      form.reset();
+
+    } catch (error) {
+      console.error('Contact form error:', error);
+
+      const errorMessage =
+        error.message || 'Unable to send your message. Please try again.';
+
+      if (status) status.textContent = errorMessage;
+      toast(errorMessage, 'error');
+
+    } finally {
+      if (button) {
+        button.disabled = false;
+        button.innerHTML =
+          '<i data-icon="paper-plane"></i> Send Message';
+        hydrateIcons(form);
+      }
+    }
+  });
+});
+
+
 // Forms that are not connected to the backend yet: nothing is saved, and the user is told so.
 document.addEventListener('submit', e => {
   if (e.defaultPrevented) return;
