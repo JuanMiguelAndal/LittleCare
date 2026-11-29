@@ -11,7 +11,7 @@
     const json = await r.json();
     return (json.data || []).map(d => ({
       id: d.id, name: String(d.name || '').replace(/^Dr\.?\s+/i, ''), specialty: d.specialty || 'Pediatrics',
-      hospital: d.affiliation, rating: d.rating_avg, consultations: d.consultation_count,
+      hospital: d.affiliation,
     }));
   }
 
@@ -22,7 +22,7 @@
     load(4).then(list => {
       home.innerHTML = list.length ? list.map(d => `<div class="card pdoc"><div class="avatar"><img src="assets/images/illustrations/doctor-avatar.png" alt=""></div>
         <h3>Dr. ${esc(d.name)}</h3><span class="pill p-teal">${esc(d.specialty)}</span>
-        <p>${esc([d.rating ? 'Rating ' + d.rating : '', d.consultations ? d.consultations + ' consultations' : '', d.hospital || ''].filter(Boolean).join(' · '))}</p>
+        <p>${esc(d.hospital || '')}</p>
         <span class="pill p-green" style="margin-bottom:14px"><i data-icon="circle-check"></i> PRC Verified</span>
         <a class="btn primary block" href="${bookHref(esc(d.id))}">Book Appointment</a></div>`).join('')
         : msg('Verified pediatricians will appear here once they join and are approved.');
