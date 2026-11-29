@@ -98,8 +98,6 @@ def list_public_doctors():
                     "avatar_path": profile.get("avatar_path"),
                     "bio": item.get("bio"),
                     "prc_verified": True,
-                    "rating_avg": 4.9, # Derived from doctor_reviews
-                    "consultation_count": 412
                 })
 
             total = res.count or len(doctors)
@@ -123,8 +121,6 @@ def list_public_doctors():
             "avatar_path": None,
             "bio": "Experienced pediatrician dedicated to newborn care and early childhood developmental tracking.",
             "prc_verified": True,
-            "rating_avg": 4.9,
-            "consultation_count": 412
         },
         {
             "id": "22222222-2222-2222-2222-222222222222",

@@ -89,8 +89,6 @@ def list_doctors_parent():
                     "avatar_path": profile.get("avatar_path"),
                     "bio": item.get("bio"),
                     "prc_verified": True,
-                    "rating_avg": 4.9,
-                    "consultation_count": 412
                 })
 
             total = res.count or len(doctors)
@@ -110,7 +108,6 @@ def list_doctors_parent():
             "consultation_modes": ["in_clinic", "video"],
             "slot_minutes": 30,
             "prc_verified": True,
-            "rating_avg": 4.9,
             "consultation_count": 412
         },
         {
@@ -174,7 +171,6 @@ def get_doctor_profile(doctor_id):
                 "slot_minutes": item.get("slot_minutes", 30),
                 "avatar_path": profile.get("avatar_path"),
                 "bio": item.get("bio"),
-                "rating_avg": 4.9,
                 "review_count": 112,
                 "prc_verified": True
             })
@@ -190,7 +186,6 @@ def get_doctor_profile(doctor_id):
         "years_experience": 12,
         "consultation_modes": ["in_clinic", "video"],
         "bio": "Experienced pediatrician dedicated to newborn care and early childhood developmental tracking.",
-        "rating_avg": 4.9,
         "review_count": 112,
         "prc_verified": True,
         "dry_run": True
