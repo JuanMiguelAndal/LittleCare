@@ -123,7 +123,7 @@ def require_auth(f):
 
         app_meta = payload.get("app_metadata", {})
         user_meta = payload.get("user_metadata", {})
-        role = app_meta.get("role") or user_meta.get("role") or "parent"
+        role = app_meta.get("role") or "parent"
 
         # Check account status if database / supabase_admin is reachable
         account_status = "active"
