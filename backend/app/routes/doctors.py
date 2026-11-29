@@ -89,8 +89,6 @@ def list_doctors_parent():
                     "avatar_path": profile.get("avatar_path"),
                     "bio": item.get("bio"),
                     "prc_verified": True,
-                    "rating_avg": 4.9,
-                    "consultation_count": 412
                 })
 
             total = res.count or len(doctors)
