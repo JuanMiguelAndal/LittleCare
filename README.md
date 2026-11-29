@@ -183,9 +183,9 @@ LittleCare is developed and maintained by a team of three members.
 
 | Name | Role | GitHub Username |
 |---|---|---|
-| Andal, Juan Miguel P.          | Backend Developer / Deployment & Repository Manager | (https://github.githubassets.com/images/modules/logos_page/GitHub-Mark.png)[@JuanMiguelAndal](https://github.com/JuanMiguelAndal) |
-| Bernardo, Xiamara              | UI/UX Designer     | (https://github.githubassets.com/images/modules/logos_page/GitHub-Mark.png)[@Xiamara23](https://github.com/Xiamara23) |
-| Rioflorido, Juliana Cecille P. | Frontend Developer | (https://github.githubassets.com/images/modules/logos_page/GitHub-Mark.png)[@Riossium](https://github.com/Riossium) |
+| Andal, Juan Miguel P.          | Backend Developer / Deployment & Repository Manager | [@Migoooo](https://github.com/JuanMiguelAndal) |
+| Bernardo, Xiamara              | UI/UX Designer     | [@Xiamara23](https://github.com/Xiamara23) |
+| Rioflorido, Juliana Cecille P. | Frontend Developer | [@Riossium](https://github.com/Riossium) |
 
 ### Team Responsibilities
 
