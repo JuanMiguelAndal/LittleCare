@@ -135,14 +135,14 @@ The system provides a centralized platform where users can explore pediatric hea
    ```
 
 2. **Configure API connection (if needed):**
-   - Check `assets/js/portal/config.js` to ensure `API_BASE` points to your backend (`http://127.0.0.1:5000/api/v1` for local development or the live Render URL).
+   - Check `assets/js/portal/config.js` to ensure `API_BASE` points to your backend (`http://127.0.0.1:3000/api/v1` for local development or the live Render URL).
 
 3. **Serve the frontend:**
    - Run a lightweight HTTP server:
      ```bash
-     python -m http.server 5173
+     python -m http.server 3000
      ```
-   - Open your browser at `http://127.0.0.1:5173`.
+   - Open your browser at `http://127.0.0.1:3000`.
 
 ---
 
@@ -163,7 +163,7 @@ Create a `.env` file in the `backend/` directory using the variables described b
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase private administrative key (used for backend admin tasks). |
 | `SUPABASE_JWT_SECRET` | Secret key used by backend middleware to verify user JWT tokens. |
 | `DATABASE_URL` | Direct PostgreSQL connection string for Supabase database access. |
-| `GEMINI_API_KEY` | *(Optional)* Google Gemini API key powering the pediatric AI assistant. |
+| `GEMINI_API_KEY` | Google Gemini API key powering the pediatric AI assistant. |
 | `EMERGENCY_HOTLINE_NUMBER` | Contact phone number returned during emergency AI triage. |
 
 > **Security Note:** Never commit your `.env` file or expose private keys and database passwords in version control.
