@@ -43,22 +43,22 @@ def list_public_specialties():
     ]
     return success_response(data=fallback_specialties)
 
+
 @public_bp.route("/public/doctors", methods=["GET"])
 def list_public_doctors():
     """
-    Public directory of verified pediatricians (PUB-04, FR-PB-02, Specification §8.1).
-    Only includes doctors who are:
-      - verified = 'approved'
-      - is_publicly_listed = true
-      - availability_status = 'active'
-    Doctors on leave, pending, or rejected do NOT appear.
-    Supports query parameters: ?page=1&page_size=20&specialty_id=1&q=Santos
+    Public directory of verified pediatricians.
+    Only includes approved, publicly listed, active doctors.
     """
     try:
         page = max(1, int(request.args.get("page", 1)))
         page_size = min(100, max(1, int(request.args.get("page_size", 20))))
     except ValueError:
-        return error_response(code="VALIDATION_ERROR", message="Invalid pagination parameters", status_code=400)
+        return error_response(
+            code="VALIDATION_ERROR",
+            message="Invalid pagination parameters",
+            status_code=400
+        )
 
     specialty_id = request.args.get("specialty_id")
     search_q = request.args.get("q", "").strip().lower()
@@ -66,11 +66,20 @@ def list_public_doctors():
     if supabase_admin:
         try:
             offset = (page - 1) * page_size
-            query = supabase_admin.table("doctor_profiles") \
-                .select("user_id, specialty_id, primary_affiliation, years_experience, consultation_modes, bio, profiles!inner(first_name, last_name, avatar_path), specialties(id, name)", count="exact") \
-                .eq("verification", "approved") \
-                .eq("is_publicly_listed", True) \
+
+            query = (
+                supabase_admin.table("doctor_profiles")
+                .select(
+                    "user_id, specialty_id, primary_affiliation, "
+                    "years_experience, consultation_modes, bio, "
+                    "profiles!inner(first_name, last_name, avatar_path), "
+                    "specialties(id, name)",
+                    count="exact"
+                )
+                .eq("verification", "approved")
+                .eq("is_publicly_listed", True)
                 .eq("availability_status", "active")
+            )
 
             if specialty_id and specialty_id.isdigit():
                 query = query.eq("specialty_id", int(specialty_id))
@@ -78,37 +87,111 @@ def list_public_doctors():
             query = query.range(offset, offset + page_size - 1)
             res = query.execute()
 
+            # Count actual completed consultations for doctors on this page.
+            consultation_counts = {}
+
+            doctor_ids = [
+                item.get("user_id")
+                for item in res.data
+                if item.get("user_id")
+            ]
+
+            if doctor_ids:
+                offset_count = 0
+                batch_size = 1000
+
+                while True:
+                    completed_res = (
+                        supabase_admin.table("appointments")
+                        .select("doctor_id")
+                        .in_("doctor_id", doctor_ids)
+                        .eq("status", "completed")
+                        .range(
+                            offset_count,
+                            offset_count + batch_size - 1
+                        )
+                        .execute()
+                    )
+
+                    completed_appointments = completed_res.data or []
+
+                    for appointment in completed_appointments:
+                        doctor_id = str(appointment.get("doctor_id"))
+
+                        consultation_counts[doctor_id] = (
+                            consultation_counts.get(doctor_id, 0) + 1
+                        )
+
+                    if len(completed_appointments) < batch_size:
+                        break
+
+                    offset_count += batch_size
+
             doctors = []
+
             for item in res.data:
                 profile = item.get("profiles") or {}
                 specialty = item.get("specialties") or {}
-                name = f"Dr. {profile.get('first_name', '')} {profile.get('last_name', '')}".strip()
 
-                if search_q and search_q not in name.lower() and search_q not in item.get("primary_affiliation", "").lower():
+                name = (
+                    f"Dr. {profile.get('first_name', '')} "
+                    f"{profile.get('last_name', '')}"
+                ).strip()
+
+                affiliation = item.get("primary_affiliation") or ""
+
+                if (
+                    search_q
+                    and search_q not in name.lower()
+                    and search_q not in affiliation.lower()
+                ):
                     continue
+
+                doctor_id = str(item.get("user_id"))
 
                 doctors.append({
                     "id": item.get("user_id"),
                     "name": name,
-                    "specialty": specialty.get("name", "General Pediatrics"),
+                    "specialty": specialty.get(
+                        "name", "General Pediatrics"
+                    ),
                     "specialty_id": item.get("specialty_id"),
                     "affiliation": item.get("primary_affiliation"),
                     "years_experience": item.get("years_experience"),
-                    "consultation_modes": item.get("consultation_modes", ["in_clinic", "video"]),
+                    "consultation_modes": item.get(
+                        "consultation_modes",
+                        ["in_clinic", "video"]
+                    ),
                     "avatar_path": profile.get("avatar_path"),
                     "bio": item.get("bio"),
                     "prc_verified": True,
+                    "consultation_count": consultation_counts.get(
+                        doctor_id, 0
+                    )
                 })
 
-            total = res.count or len(doctors)
+            total = (
+                res.count
+                if res.count is not None
+                else len(doctors)
+            )
+
             return success_response(
                 data=doctors,
-                meta={"page": page, "page_size": page_size, "total": total}
+                meta={
+                    "page": page,
+                    "page_size": page_size,
+                    "total": total
+                }
             )
-        except Exception as e:
-            logger.error(f"Error fetching public doctors from Supabase: {e}")
 
-    # Fallback sample directory for frontend testing (conforming to Figma PUB-04 / p.9)
+        except Exception as e:
+            logger.exception(
+                f"Error fetching public doctors from Supabase: {e}"
+            )
+
+    # Fallback sample directory for frontend testing.
+    # No fabricated consultation counts are included.
     sample_doctors = [
         {
             "id": "11111111-1111-1111-1111-111111111111",
@@ -120,7 +203,7 @@ def list_public_doctors():
             "consultation_modes": ["in_clinic", "video"],
             "avatar_path": None,
             "bio": "Experienced pediatrician dedicated to newborn care and early childhood developmental tracking.",
-            "prc_verified": True,
+            "prc_verified": True
         },
         {
             "id": "22222222-2222-2222-2222-222222222222",
@@ -132,9 +215,7 @@ def list_public_doctors():
             "consultation_modes": ["in_clinic", "video", "chat"],
             "avatar_path": None,
             "bio": "Neonatal specialist focused on pre-term infants and low birth weight growth monitoring.",
-            "prc_verified": True,
-            "rating_avg": 4.8,
-            "consultation_count": 328
+            "prc_verified": True
         },
         {
             "id": "33333333-3333-3333-3333-333333333333",
@@ -146,22 +227,34 @@ def list_public_doctors():
             "consultation_modes": ["in_clinic", "video"],
             "avatar_path": None,
             "bio": "Pediatric cardiologist handling pediatric murmurs and congenital heart monitoring.",
-            "prc_verified": True,
-            "rating_avg": 5.0,
-            "consultation_count": 510
+            "prc_verified": True
         }
     ]
 
     filtered = sample_doctors
+
     if specialty_id and specialty_id.isdigit():
-        filtered = [d for d in filtered if d["specialty_id"] == int(specialty_id)]
+        filtered = [
+            doctor for doctor in filtered
+            if doctor["specialty_id"] == int(specialty_id)
+        ]
+
     if search_q:
-        filtered = [d for d in filtered if search_q in d["name"].lower() or search_q in d["affiliation"].lower()]
+        filtered = [
+            doctor for doctor in filtered
+            if search_q in doctor["name"].lower()
+            or search_q in doctor["affiliation"].lower()
+        ]
 
     return success_response(
         data=filtered,
-        meta={"page": 1, "page_size": page_size, "total": len(filtered)}
+        meta={
+            "page": 1,
+            "page_size": page_size,
+            "total": len(filtered)
+        }
     )
+
 
 @public_bp.route("/public/contact", methods=["POST"])
 def submit_contact_message():
