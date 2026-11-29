@@ -3,6 +3,7 @@ import re
 import os
 import requests
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 from flask import Blueprint, request, g, current_app
 from app.utils.responses import success_response, error_response
 from app.extensions import supabase_admin
@@ -31,6 +32,50 @@ DISCLAIMER_TEXT = (
     "and does not diagnose medical conditions or prescribe medications. In an emergency, please visit the nearest hospital."
 )
 
+
+def calculate_child_age(birth_date):
+    """Calculate a child's current age using their birth date."""
+    if not birth_date:
+        return None
+
+    try:
+        dob = datetime.strptime(
+            str(birth_date)[:10], "%Y-%m-%d"
+        ).date()
+
+        today = datetime.now(
+            ZoneInfo("Asia/Manila")
+        ).date()
+
+        if dob > today:
+            return None
+
+        months = (
+            (today.year - dob.year) * 12
+            + today.month - dob.month
+        )
+
+        if today.day < dob.day:
+            months -= 1
+
+        if months < 1:
+            days = (today - dob).days
+            return f"{days} {'day' if days == 1 else 'days'} old"
+
+        if months < 24:
+            return f"{months} {'month' if months == 1 else 'months'} old"
+
+        years, remaining_months = divmod(months, 12)
+
+        if remaining_months:
+            return f"{years} years and {remaining_months} months old"
+
+        return f"{years} {'year' if years == 1 else 'years'} old"
+
+    except (ValueError, TypeError):
+        return None
+
+
 def detect_pediatric_emergency(message):
     """Detects critical emergency red flags requiring immediate hospital care (FR-AI-04)."""
     text = message.lower()
@@ -51,7 +96,22 @@ def generate_assistant_response(user_query, child_context=None):
     """
     gemini_key = os.environ.get("GEMINI_API_KEY")
 
-    age_context_str = f" Child context: {child_context.get('age_label', 'infant')}, sex: {child_context.get('sex', 'unspecified')}." if child_context else ""
+    age_context_str = ""
+
+    if child_context:
+        context_parts = []
+
+        age_label = child_context.get("age_label")
+        sex = child_context.get("sex")
+
+        if age_label:
+            context_parts.append(f"age: {age_label}")
+
+        if sex:
+            context_parts.append(f"sex: {sex}")
+
+        if context_parts:
+            age_context_str = " Child context: " + ", ".join(context_parts) + "."
 
     # Check for emergency red flags
     if detect_pediatric_emergency(user_query):
@@ -70,11 +130,18 @@ def generate_assistant_response(user_query, child_context=None):
     if gemini_key:
         try:
             prompt = (
-                "You are the LittleCare Pediatric Health Assistant. You provide helpful, compassionate, "
-                "evidence-based pediatric health and vaccination guidance based on WHO and Philippine Pediatric Society guidelines. "
-                "STRICT CLINICAL RULES:\n"
+                "STRICT CLINICAL AND SCOPE RULES:\n"
                 "1. NEVER give a final diagnosis or prescribe medication or dosages (e.g. antibiotics).\n"
                 "2. Always remind parents to consult with a licensed pediatrician for clinical evaluation.\n"
+                "3. Use the child's age only when it is explicitly provided in Child context.\n"
+                "4. NEVER assume or invent the child's age. Do not assume the child is an infant, baby, 8 months old, 8 years old, or any other age.\n"
+                "5. If age is unavailable, ask the parent for the child's age before giving age-dependent guidance.\n"
+                "6. Use neutral terms such as 'your child' when the age is unknown.\n"
+                "7. ONLY answer questions related to LittleCare's purpose: pediatric health, child development, vaccination, immunization schedules, growth monitoring, common childhood symptoms, pediatric wellness, and finding or booking pediatric consultations.\n"
+                "8. If a question is unrelated to pediatric healthcare or LittleCare website services, politely explain that you can only assist with those topics. Do not answer the unrelated question.\n"
+                "9. Do not act as a general-purpose assistant. Do not help with unrelated topics such as programming, homework, entertainment, politics, or general trivia.\n"
+                "10. Do not invent LittleCare website features, services, doctors, appointments, or account information. Only describe features that are actually available in the website.\n"
+                "11. When users ask about booking, doctors, health records, growth tracking, or vaccines, guide them to the relevant LittleCare website feature when appropriate.\n"
                 f"{age_context_str}\n\n"
                 f"Parent question: {user_query}"
             )
@@ -185,7 +252,7 @@ def generate_assistant_response(user_query, child_context=None):
             "- **6, 10, and 14 Weeks:** Pentavalent (DTP-HepB-Hib), Oral Polio (OPV), and Pneumococcal Conjugate (PCV)\n"
             "- **14 Weeks:** Inactivated Polio Vaccine (IPV)\n"
             "- **9 & 12 Months:** Measles, Mumps, Rubella (MMR)\n\n"
-            "You can track your baby's scheduled doses in the **Vaccine Hub** tab. "
+            "You can track your child's scheduled doses in the **Vaccine Hub** tab. "
             "Would you like to book a consultation with a verified pediatrician to administer these doses?"
         )
     elif "fever" in query_lower:
@@ -193,21 +260,21 @@ def generate_assistant_response(user_query, child_context=None):
             "For pediatric fever management:\n\n"
             "1. Monitor your child's temperature regularly and keep them comfortable in lightweight clothing.\n"
             "2. Offer frequent fluids (breastmilk, formula, or water depending on age) to prevent dehydration.\n"
-            "3. If your infant is younger than 3 months with a rectal temperature of 38.0°C (100.4°F) or higher, seek immediate medical care.\n"
+            "3. For babies younger than 3 months, a temperature of 38.0°C (100.4°F) or higher requires immediate medical evaluation. If you are unsure about your child's age or temperature, contact a pediatrician.\n"
             "4. Do not administer over-the-counter medications without prior consultation with your pediatrician."
         )
     elif "growth" in query_lower or "weight" in query_lower or "height" in query_lower:
         content = (
-            "Child growth varies individually, but healthy infants follow the WHO Child Growth Standards percentiles. "
-            "You can record weight and length measurements in your **Growth Tracker** tab to view your baby's trend curve plotted against WHO percentiles (P3 to P97). "
-            "Please consult with your licensed pediatrician to clinically evaluate your baby's growth and milestone trajectory."
+            "Child growth varies individually and should be monitored using age-appropriate WHO Child Growth Standards. "
+            "You can record your child's weight and height in your **Growth Tracker** tab to monitor their growth over time. "
+            "Please consult with your licensed pediatrician to evaluate your child's growth and developmental milestones."
         )
     else:
         content = (
-            "Thank you for reaching out to LittleCare. For your child's symptoms and development, "
-            "it is always best practice to have a licensed pediatrician evaluate your baby in person or via teleconsultation.\n\n"
-            "We have verified pediatricians available for In-Clinic and Video visits."
-        )
+            "Thank you for reaching out to LittleCare. For your child's health, symptoms, and development, "
+            "it is always best to have a licensed pediatrician evaluate your child in person or via teleconsultation.\n\n"
+            "You can explore verified pediatricians and available consultation options through LittleCare."
+    )
 
     return {
         "content": f"{content}\n\n---\n*{DISCLAIMER_TEXT}*",
@@ -308,7 +375,10 @@ def send_ai_message(conversation_id):
 
             if chk.data[0].get("children"):
                 ch = chk.data[0]["children"]
-                child_context = {"sex": ch.get("sex"), "age_label": "8 months"}
+                child_context = {
+                    "sex": ch.get("sex"),
+                    "age_label": calculate_child_age(ch.get("birth_date"))
+    }
         except Exception as e:
             logger.warning(f"Could not load child context for AI message: {e}")
 
