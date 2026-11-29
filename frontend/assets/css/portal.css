@@ -74,6 +74,12 @@
 .slots input:checked+span{background:var(--blue);color:#fff;border-color:var(--blue)}
 .slots input:focus-visible+span{outline:3px solid #7fb2ff}
 .dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+/* Find Doctors: equal-height cards with the action button pinned to the bottom so all buttons line up */
+.dgrid{align-items:stretch}
+.dgrid .pdoc{display:flex;flex-direction:column;align-items:center;height:100%}
+.dgrid .pdoc .clamp{flex:1 0 auto;width:100%}
+.dgrid .pdoc .pill{align-self:center}
+.dgrid .pdoc .btn{align-self:stretch;margin-top:auto}
 .kvs{display:grid;grid-template-columns:150px 1fr;gap:8px 14px;font-size:14px}.kvs dt{color:var(--muted)}.kvs dd{margin:0}
 .note-box{background:var(--input-soft);border-radius:12px;padding:12px 14px;margin:8px 0;white-space:pre-wrap;font-size:14px}
 @media (max-width:700px){.tbl thead{display:none}.tbl tr{display:block;border-bottom:1px solid var(--line);padding:8px 0}.tbl td{display:flex;justify-content:space-between;gap:12px;border:0;padding:5px 4px}.tbl td::before{content:attr(data-label);color:var(--muted);font-size:12px}.kvs{grid-template-columns:1fr}}
