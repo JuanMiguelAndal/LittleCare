@@ -39,14 +39,16 @@
       <div class="contact-line"><div class="ico i-green"><i data-icon="phone"></i></div><div><small>Phone</small><b><a href="tel:+63281234567">+63 2 8123 4567</a></b></div></div>
       <div class="contact-line"><div class="ico i-amber"><i data-icon="clock"></i></div><div><small>Support Hours</small><b>Monday to Friday, 8:00 AM – 6:00 PM</b></div></div>
     </div>
-    <form class="card" method="post" action="#" novalidate style="padding:30px">
+    <form class="card" data-contact-form data-live method="post" action="#" novalidate style="padding:30px">
       <h2 style="font-size:22px;margin-bottom:16px">Send Us a Message</h2>
       <div class="field"><label for="n">Full Name</label><input id="n" class="in" name="full_name" placeholder="Your full name" required maxlength="80" autocomplete="name"></div>
       <div class="field"><label for="e">Email Address</label><input id="e" class="in" type="email" name="email" placeholder="you@email.com" required autocomplete="email"></div>
       <div class="field"><label for="s">Subject</label><input id="s" class="in" name="subject" placeholder="How can we help?" required maxlength="120"></div>
       <div class="field"><label for="g">Message</label><textarea id="g" class="in" name="message" placeholder="Write your message here..." required minlength="10" maxlength="1500"></textarea></div>
       <button class="btn primary block lg" style="font-size:14px;padding:14px"><i data-icon="paper-plane"></i> Send Message</button>
-      <p class="muted small" style="margin-top:10px">Placeholder form: messages are sent once the backend is connected.</p>
+     <p class="muted small" id="contact-form-status" role="status" aria-live="polite" style="margin-top:10px">
+        Your message will be sent securely to the LittleCare support team.
+    </p>
     </form>
   </div>
 </section>
@@ -81,6 +83,7 @@
 
   
   <script src="../assets/js/icons.js"></script>
+  <script src="../assets/js/portal/config.js"></script>
   <script src="../assets/js/main.js"></script>
 </body>
 </html>
