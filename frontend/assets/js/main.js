@@ -1,7 +1,7 @@
 /* LittleCare main.js: shared behaviour (menu, toasts, confirm dialogs, AI chat) */
 const ROOT = document.body.dataset.root || '';
 // Flask route the chat posts to once the backend is connected. Until then a canned reply is used.
-const AI_ENDPOINT = '/api/ai/chat';
+const AI_ENDPOINT = `${window.LC_CONFIG?.API_BASE || ''}/api/ai/chat`;
 
 function toast(msg, type = 'success') {
   let box = document.querySelector('.flashes');
@@ -198,27 +198,100 @@ function cannedReply(q) {
     '\n\n(General information only, not medical advice.)';
 }
 document.querySelectorAll('[data-ai-chat]').forEach(box => {
-  const list = box.querySelector('.bubbles'), form = box.querySelector('form'), input = form.querySelector('input');
-  const add = (cls, text) => { const d = document.createElement('div'); d.className = 'b ' + cls; d.textContent = text; list.appendChild(d); list.scrollTop = list.scrollHeight; return d; };
+  const list = box.querySelector('.bubbles');
+  const form = box.querySelector('form');
+  const input = form.querySelector('input');
+
+  const isPublicPreview = document.body.dataset.page === 'index';
+  let previewQuestions = 0;
+  const PREVIEW_LIMIT = 1;
+
+  const add = (cls, text) => {
+    const d = document.createElement('div');
+    d.className = 'b ' + cls;
+    d.textContent = text;
+    list.appendChild(d);
+    list.scrollTop = list.scrollHeight;
+    return d;
+  };
+
   list.scrollTop = list.scrollHeight;
+
   form.addEventListener('submit', async e => {
     e.preventDefault();
+
     const text = input.value.trim();
     if (!text) return;
-    add('u', text); input.value = ''; input.disabled = true;
+
+    if (isPublicPreview && previewQuestions >= PREVIEW_LIMIT) {
+      const prompt = add(
+        'a',
+        'You’ve reached the free AI preview limit! Sign in to explore the full LittleCare AI Assistant.'
+      );
+
+      const link = document.createElement('a');
+      link.href = `${ROOT}auth/login.html`;
+      link.className = 'btn primary sm';
+      link.textContent = 'Sign In to Explore More';
+      prompt.appendChild(link);
+
+      input.disabled = true;
+      form.querySelector('button')?.setAttribute('disabled', 'true');
+      return;
+    }
+
+    if (isPublicPreview) previewQuestions++;
+
+    add('u', text);
+    input.value = '';
+    input.disabled = true;
+
     const wait = add('a typing', 'Thinking…');
     let answer;
-    try {
-      const r = await fetch(AI_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: text }) });
-      if (!r.ok) throw new Error('no backend');
-      const data = await r.json();
-      answer = data.answer || data.error;
-    } catch (err) {
-      await new Promise(r => setTimeout(r, 600));
+
+    if (isPublicPreview) {
+      await new Promise(resolve => setTimeout(resolve, 600));
       answer = cannedReply(text);
+    } else {
+      try {
+        const r = await fetch(AI_ENDPOINT, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ message: text })
+        });
+
+        if (!r.ok) throw new Error('no backend');
+
+        const data = await r.json();
+        answer = data.answer || data.error;
+      } catch (err) {
+        answer = cannedReply(text);
+      }
     }
-    wait.className = 'b a'; wait.textContent = answer;
-    input.disabled = false; input.focus(); list.scrollTop = list.scrollHeight;
+
+    wait.className = 'b a';
+    wait.textContent = answer;
+
+    if (isPublicPreview) {
+      const prompt = add(
+        'a',
+        'Want to explore more? Sign in to access the full LittleCare AI Assistant!'
+      );
+
+      const link = document.createElement('a');
+      link.href = `${ROOT}auth/login.html`;
+      link.className = 'btn primary sm';
+      link.textContent = 'Sign In to Explore More';
+      prompt.appendChild(link);
+    }
+
+    input.disabled = isPublicPreview;
+    if (!isPublicPreview) input.focus();
+
+    form.querySelector('button')?.toggleAttribute('disabled', isPublicPreview);
+    list.scrollTop = list.scrollHeight;
   });
 });
 
