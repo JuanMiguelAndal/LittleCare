@@ -2,6 +2,7 @@
 
 A simple and secure pediatric healthcare management platform connecting parents, pediatricians, and administrators to streamline child healthcare, track growth and immunizations, and schedule medical consultations.
 
+Visit [LittleCare](https://littlecare-frontend.vercel.app/)
 ---
 
 ## 1. Project Overview
@@ -123,7 +124,7 @@ The system provides a centralized platform where users can explore pediatric hea
    ```bash
    python run.py
    ```
-   The backend API will start at `http://127.0.0.1:3000/api/v1`.
+   The backend API will start at `http://127.0.0.1:5000/api/v1`.
 
 ---
 
@@ -135,14 +136,14 @@ The system provides a centralized platform where users can explore pediatric hea
    ```
 
 2. **Configure API connection (if needed):**
-   - Check `assets/js/portal/config.js` to ensure `API_BASE` points to your backend (`http://127.0.0.1:3000/api/v1` for local development or the live Render URL).
+   - Check `assets/js/portal/config.js` to ensure `API_BASE` points to your backend (`http://127.0.0.1:5000/api/v1` for local development or the live Render URL).
 
 3. **Serve the frontend:**
    - Run a lightweight HTTP server:
      ```bash
-     python -m http.server 3000
+     python -m http.server 5173
      ```
-   - Open your browser at `http://127.0.0.1:3000`.
+   - Open your browser at `http://127.0.0.1:5173`.
 
 ---
 
