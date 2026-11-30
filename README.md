@@ -172,8 +172,8 @@ Create a `.env` file in the `backend/` directory using the variables described b
 
 ## 7. Deployment
 
-- **Frontend:** Deployed as a static website on **Vercel** (`https://littlecare-frontend.vercel.app`).
-- **Backend API:** Deployed as a web service on **Render** (`https://littlecare-7mnn.onrender.com/api/v1`).
+- **Frontend:** Deployed as a static website on **Vercel** (https://littlecare-frontend.vercel.app).
+- **Backend API:** Deployed as a web service on **Render** (https://littlecare-7mnn.onrender.com/api/v1).
 - **Database & Authentication:** Hosted remotely on **Supabase** (PostgreSQL database with Row Level Security and managed Supabase Auth).
 
 ## 8. LittleCare Developers
