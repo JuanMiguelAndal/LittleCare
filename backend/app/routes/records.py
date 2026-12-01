@@ -95,40 +95,151 @@ def get_parent_dashboard():
                     "bmi": bmi_val
                 }
 
+            
             # 3. Immunization Counts
-            imm_given = supabase_admin.table("immunizations").select("id", count="exact").eq("child_id", child_id).eq("status", "given").execute().count or 0
-            imm_pending = supabase_admin.table("immunizations").select("id", count="exact").eq("child_id", child_id).eq("status", "scheduled").execute().count or 0
+            imm_given = (
+                supabase_admin.table("immunizations")
+                .select("id", count="exact")
+                .eq("child_id", child_id)
+                .eq("status", "given")
+                .execute().count or 0
+            )
+
+            imm_pending = (
+                supabase_admin.table("immunizations")
+                .select("id", count="exact")
+                .eq("child_id", child_id)
+                .eq("status", "scheduled")
+                .execute().count or 0
+            )
 
             # 4. Consultation / Appointment Counts
             upcoming_appts = supabase_admin.table("appointments").select("id", count="exact").eq("child_id", child_id).eq("status", "confirmed").execute().count or 0
             pending_appts = supabase_admin.table("appointments").select("id", count="exact").eq("child_id", child_id).eq("status", "pending").execute().count or 0
 
-            # 5. Vaccines Due (overdue or within 14 days)
-            today_iso = date.today().isoformat()
-            due_horizon = (date.today() + timedelta(days=14)).isoformat()
-            vaccines_due_res = supabase_admin.table("immunizations") \
-                .select("id, vaccine_id, dose_number, scheduled_for, status, vaccines(code, name)") \
-                .eq("child_id", child_id) \
-                .neq("status", "given") \
-                .lte("scheduled_for", due_horizon) \
-                .order("scheduled_for") \
+            # 5. Calculate Vaccines Due, Overdue, or Upcoming
+            today = date.today()
+            today_iso = today.isoformat()
+            due_horizon = today + timedelta(days=14)
+
+            birth_date = date.fromisoformat(target_child["birth_date"][:10])
+            child_age_days = (today - birth_date).days
+
+            # Get existing immunization records
+            imm_res = (
+                supabase_admin.table("immunizations")
+                .select("id, vaccine_id, dose_number, status, scheduled_for, vaccines(code, name)")
+                .eq("child_id", child_id)
                 .execute()
+            )
+
+            given_map = {}
+            scheduled_map = {}
+
+            for item in imm_res.data or []:
+                key = (item["vaccine_id"], item["dose_number"])
+
+                if item.get("status") == "given":
+                    given_map[key] = item
+                elif item.get("status") == "scheduled":
+                    scheduled_map[key] = item
+
+            # Get the official vaccine schedule
+            sched_res = (
+                supabase_admin.table("vaccine_schedule")
+                .select(
+                    "vaccine_id, dose_number, min_age_days, "
+                    "recommended_age_days, max_age_days, "
+                    "vaccines!inner(code, name)"
+                )
+                .order("recommended_age_days")
+                .execute()
+            )
 
             vaccines_due = []
-            for item in vaccines_due_res.data:
-                vac = item.get("vaccines") or {}
-                sched = item.get("scheduled_for")
-                is_overdue = sched and sched < today_iso
-                vaccines_due.append({
-                    "id": item["id"],
-                    "vaccine_code": vac.get("code"),
-                    "vaccine_name": vac.get("name"),
-                    "dose_number": item.get("dose_number"),
-                    "scheduled_for": sched,
-                    "status": "overdue" if is_overdue else "due_soon"
-                })
+            processed_keys = set()
 
-            target_child["age_label"] = calculate_age_label(target_child.get("birth_date"))
+            for schedule in sched_res.data or []:
+                key = (schedule["vaccine_id"], schedule["dose_number"])
+                processed_keys.add(key)
+
+                # Skip doses already administered
+                if key in given_map:
+                    continue
+
+                recommended_days = schedule["recommended_age_days"]
+                min_days = schedule.get("min_age_days") or 0
+                max_days = schedule.get("max_age_days") or (recommended_days + 14)
+
+                recommended_date = birth_date + timedelta(days=recommended_days)
+
+                # Use a manually scheduled date when one exists
+                existing = scheduled_map.get(key)
+                scheduled_for = (
+                    existing.get("scheduled_for")
+                    if existing and existing.get("scheduled_for")
+                    else recommended_date.isoformat()
+                )
+
+                # Determine vaccine status based on the child's age
+                if child_age_days > max_days:
+                    vaccine_status = "overdue"
+                elif child_age_days >= min_days:
+                    vaccine_status = "due"
+                else:
+                    vaccine_status = "upcoming"
+
+                scheduled_date = date.fromisoformat(scheduled_for[:10])
+
+                # Include overdue, due, and upcoming within 14 days
+                if (
+                    vaccine_status in ("overdue", "due")
+                    or scheduled_date <= due_horizon
+                ):
+                    vaccine = schedule.get("vaccines") or {}
+
+                    vaccines_due.append({
+                        "id": existing.get("id") if existing else None,
+                        "vaccine_code": vaccine.get("code"),
+                        "vaccine_name": vaccine.get("name"),
+                        "dose_number": schedule.get("dose_number"),
+                        "scheduled_for": scheduled_for,
+                        "status": (
+                            "overdue"
+                            if vaccine_status == "overdue"
+                            else "due_soon"
+                        )
+                    })
+
+            # Include manually scheduled vaccines not found in vaccine_schedule
+            for key, item in scheduled_map.items():
+                if key in processed_keys:
+                    continue
+
+                scheduled_for = item.get("scheduled_for")
+                if not scheduled_for:
+                    continue
+
+                scheduled_date = date.fromisoformat(scheduled_for[:10])
+
+                if scheduled_date <= due_horizon:
+                    vaccine = item.get("vaccines") or {}
+
+                    vaccines_due.append({
+                        "id": item.get("id"),
+                        "vaccine_code": vaccine.get("code"),
+                        "vaccine_name": vaccine.get("name"),
+                        "dose_number": item.get("dose_number"),
+                        "scheduled_for": scheduled_for,
+                        "status": (
+                            "overdue"
+                            if scheduled_date < today
+                            else "due_soon"
+                        )
+                    })
+
+            vaccines_due.sort(key=lambda v: v["scheduled_for"])
+
 
             return success_response(data={
                 "child": target_child,
