@@ -192,10 +192,7 @@ def get_parent_dashboard():
                 scheduled_date = date.fromisoformat(scheduled_for[:10])
 
                 # Include overdue, due, and upcoming within 14 days
-                if (
-                    vaccine_status in ("overdue", "due")
-                    or scheduled_date <= due_horizon
-                ):
+                if vaccine_status in ("overdue", "due", "upcoming"):
                     vaccine = schedule.get("vaccines") or {}
 
                     vaccines_due.append({
@@ -245,7 +242,13 @@ def get_parent_dashboard():
                 "child": target_child,
                 "latest_weight": latest_weight,
                 "latest_length": latest_length,
-                "immunizations": {"given": imm_given, "scheduled_pending": imm_pending},
+                "immunizations": {
+                    "given": imm_given,
+                    "scheduled_pending": sum(
+                        1 for vaccine in vaccines_due
+                        if vaccine["status"] != "overdue"
+                    )
+                },
                 "consultations": {"upcoming": upcoming_appts, "pending_approval": pending_appts},
                 "vaccines_due": vaccines_due
             })
