@@ -8,15 +8,59 @@
   const head = () => `<div class="page-head"><div><h1>Hello, ${esc(me.first_name || 'there')}!</h1><p>Here’s your baby’s health overview and upcoming care reminders.</p></div>
     <div class="head-actions"><button class="btn pink" data-go="ai"><i data-icon="robot"></i> Ask AI Assistant</button><a class="btn primary" href="find-doctors.html">Book Consultation</a></div></div>`;
 
-  async function render() {
-    main.innerHTML = head() + loading(3); hydrateIcons(main);
+  
+  async function render() { // fixes the session problem during presentation Dec 2 2026
+    main.innerHTML = head() + loading(3);
+    hydrateIcons(main);
+
     let d, kids;
-    try { [d, kids] = await Promise.all([P.dashboard(childId), P.children()]); }
-    catch (e) { main.innerHTML = head() + errorBox(e, true); hydrateIcons(main); main.querySelector('[data-retry]')?.addEventListener('click', render); wire(); return; }
-    if (d.child) { childId = d.child.id; sessionStorage.setItem('lc_child', childId); }
-    main.innerHTML = head() + (d.child ? babyCard(d.child, kids) : welcomeCard()) + stats(d) + panels(d) + assistant() + activityCard();
-    hydrateIcons(main); wire(d, kids); activity();
+
+    try {
+      // First, load children belonging to the currently logged-in parent.
+      kids = await P.children();
+
+      // Check whether the previously selected child belongs to this parent.
+      const childExists = kids.some(k => k.id === childId);
+
+      // If not, select this parent's first child instead.
+      if (!childExists) {
+        childId = kids.length ? kids[0].id : undefined;
+
+        if (childId) {
+          sessionStorage.setItem('lc_child', childId);
+        } else {
+          sessionStorage.removeItem('lc_child');
+        }
+      }
+
+      // Load the dashboard only after validating the child ID.
+      d = await P.dashboard(childId);
+
+    } catch (e) {
+      main.innerHTML = head() + errorBox(e, true);
+      hydrateIcons(main);
+      main.querySelector('[data-retry]')?.addEventListener('click', render);
+      wire();
+      return;
+    }
+
+    if (d.child) {
+      childId = d.child.id;
+      sessionStorage.setItem('lc_child', childId);
+    }
+
+    main.innerHTML = head() +
+      (d.child ? babyCard(d.child, kids) : welcomeCard()) +
+      stats(d) +
+      panels(d) +
+      assistant() +
+      activityCard();
+
+    hydrateIcons(main);
+    wire(d, kids);
+    activity();
   }
+
 
   const welcomeCard = () => `<div class="card baby empty-baby"><img src="../assets/images/illustrations/bear.png" alt="" style="width:120px"><h2>Welcome to LittleCare</h2>
     <p class="muted">You haven’t added a baby profile yet. Add one to start tracking growth, vaccines and consultations.</p>
